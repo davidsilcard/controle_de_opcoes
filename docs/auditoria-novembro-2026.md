@@ -40,6 +40,15 @@ vencimento em 2027. Preserve-as abertas na ausência de prova de saída.
 [ITUBE542 na B3](https://arquivos.b3.com.br/bdi/download/bdi/2025-09-25/BDI_03-2_20250925.pdf)
 e [KLBNK171 na B3](https://bvmf.bmfbovespa.com.br/cias-listadas/Titulos-Negociaveis/DetalheTitulosNegociaveis.aspx?cb=KLBN&idioma=pt-BR&or=res&tip=I).
 
+As diferenças de GOAUK13 e ITSAK1 são compatíveis com bonificações de dezembro
+de 2025, posteriores aos cadastros das compras. A B3 documenta a proporção
+de 0,3333 ação por ação de GOAU4, e a Itaúsa documenta 2 novas ações por 100.
+Essa correspondência é uma hipótese de ajuste das duas posições de opções.
+Confirme a quantidade e o custo remanescente pelo demonstrativo da corretora
+ou pelo histórico da posição antes de alterar o cadastro.
+[GOAU4 na B3](https://www.b3.com.br/data/files/7F/F4/83/CB/DA85C91068F985C9AC094EA8/Edital%20-%20Leilao%2018.02%20_085_%20-%20%20Bonificacao.pdf)
+e [bonificação da Itaúsa](https://ri.itausa.com.br/informacoes-financeiras/remuneracao-aos-acionistas/).
+
 ## Próxima execução
 
 1. Confirmar o desfecho das cinco opções vendidas acima e a origem das quantidades adicionais nas duas vendas da Clear.
