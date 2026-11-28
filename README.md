@@ -5,9 +5,9 @@ Arquitetura operacional consolidada em **PostgreSQL** para manter histórico ún
 
 ## Retomar a manutenção
 
-- [Continuidade](docs/continuidade.md) reúne a arquitetura, as fontes dos dados, os contratos das telas e o procedimento de manutenção.
+- [AGENTS.md](AGENTS.md) orienta o Codex ao abrir uma conversa nesta pasta. O [guia de continuidade](docs/continuidade.md) reúne a arquitetura, as fontes dos dados, os contratos das telas e o procedimento de manutenção.
 - [Estado operacional](docs/estado-operacional.md) registra as últimas verificações, as pendências e a evidência de cada uma.
-- [Auditoria de novembro de 2026](docs/auditoria-novembro-2026.md) registra as notas conciliadas e as evidências ainda necessárias para as baixas.
+- [Auditoria de novembro de 2026](docs/auditoria-novembro-2026.md) registra as notas conciliadas, as baixas executadas e as verificações pendentes.
 - [Comparação com o controle documental](docs/auditoria-cruzada-planilha-2026-11-28.md) registra divergências entre a planilha, as notas e a aplicação publicada.
 
 ## Pré-requisitos

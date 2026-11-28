@@ -1,5 +1,10 @@
 # Auditoria cruzada com a planilha em 28/11/2026
 
+Esta comparação registra o estado anterior às baixas. Consulte a
+[execução em produção](auditoria-novembro-2026.md#produção-em-2811) para as
+operações já gravadas e o [estado operacional](estado-operacional.md) para
+as pendências atuais.
+
 Escopo. Abas de regras, base documental, auditorias de outubro e novembro e
 controles de compra e venda da planilha Minhas Ações. Conferência com a revisão
 V2 da referência Opções2026, notas Clear já analisadas, ZIP original BTG de

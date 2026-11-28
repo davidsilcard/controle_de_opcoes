@@ -9,6 +9,12 @@ estratégia.
 
 ## Ao retomar
 
+No Codex, abra uma nova conversa com a pasta raiz do repositório como projeto. O
+[`AGENTS.md`](../AGENTS.md) é a entrada para as instruções permanentes. Uma solicitação
+como “Retome a aplicação e continue a próxima pendência registrada” é suficiente
+para localizar o contexto do projeto. Para uma tarefa nova, indique o objetivo
+ou o período. [Como o Codex carrega o AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+
 1. Leia o [estado operacional](estado-operacional.md) e execute `git status --short --branch` e `git log -10 --oneline`. O SHA do checkout, o SHA publicado no GitHub e a versão em produção são verificações distintas.
 2. Leia a fonte do assunto no [README](../README.md) e neste índice. Confira código e testes quando um documento descrever um plano ou uma observação antiga.
 3. Para uma ação em produção, confira a saúde, a versão e o estado atual do alvo. Antes de gravar dados, compare a fonte com registros e recibos já existentes. A data de um relatório delimita o que ele comprova.
@@ -55,10 +61,19 @@ sem a sessão do navegador. Confirme o ambiente e os schemas antes de executar.
 
 1. Leia as notas disponíveis, a base documental e as posições antes de perguntar. Identifique a execução por corretora, conta quando relevante, pregão, nota, ticker exato, mercado e lado. Distinga execuções repetidas pela identificação de origem ou sequência e trate explicitamente os vínculos de uma nota com vários negócios.
 2. Confira vencimento, strike vigente, ativo-base, multiplicador e preço de referência da sessão. Pesquise eventos corporativos durante a vigência da série, com prioridade para B3, CVM e emissor. Preserve a quantidade e o custo de aquisição originais e mantenha separadas as condições ajustadas. Uma nota de negociação pode não existir para um ajuste contratual.
-3. Classifique ITM, OTM ou ATM. Identifique recompra, venda de encerramento ou exercício nas fontes pesquisadas. Registre expiração provável por mercado em separado de expiração ou exercício confirmados. Use a evidência do desfecho para gravar estoque, caixa e liberação da garantia. Pergunte somente sobre dúvida material que reste, indicando a fonte ou o dado privado que falta.
-4. Concilie em três dimensões. Fluxo de caixa usa a liquidação documental, resultado usa a natureza e a data do desfecho, e situação do contrato controla a exposição. Uma venda documentada gera seu prêmio independentemente de o desfecho estar pendente. Subtraia despesas globais uma vez por nota e preserve custos individuais quando comprovados.
+3. Classifique ITM, OTM ou ATM. Identifique recompra, venda de encerramento ou exercício nas fontes pesquisadas. Para uma baixa por expiração sustentada por mercado, registre o preço oficial, o strike, o recorte das notas e o limite da evidência. Separe essa inferência de uma confirmação documental na corretora. Pergunte somente sobre dúvida material que reste, indicando a fonte ou o dado privado que falta.
+4. Concilie caixa, posição, estoque, reserva, resultado e fiscal conforme a estratégia. Preserve pregão, vencimento, exercício e liquidação como datas próprias. A venda de abertura documentada gera prêmio mesmo com o desfecho pendente. Na venda para encerrar uma opção comprada, preserve o débito de compra e registre o crédito separado. Subtraia despesas globais uma vez por nota e preserve custos individuais quando comprovados. Trate IRRF, provisão interna e DARF pago conforme a natureza de cada valor.
 5. Antes e depois de gravar, compare a origem, quantidade, datas, caixa, resultado, estoque, garantia e hipóteses pendentes. A [comparação de 28/11](auditoria-cruzada-planilha-2026-11-28.md) reúne exemplos do que já coincide e dos fluxos que ainda exigem correção.
 6. Para atualizar o controle, abra o fluxo oficial da estratégia no navegador, confira campos e instruções e valide a posição e as projeções nas telas afetadas. Use a consulta à VPS para verificar os eventos e o vínculo entre eles. Considere a atualização concluída depois de conferir o que ficou gravado e o que o usuário vê.
+
+### Fontes para conciliar
+
+| O que conferir | Fonte |
+| --- | --- |
+| Negócio, exercício, custos e liquidação da conta | Nota de corretagem, extrato ou comprovante da conta. Registre o recorte e a referência da origem. |
+| Vencimento, referência de exercício e ajustes | B3, CVM e RI do emissor. Compare o preço oficial da sessão com o strike vigente e confira mudanças de quantidade, strike ou código. |
+| Estado da aplicação | Ambiente, conta e modo real ou simulado corretos, com registros, recibos e telas afetadas. Capturas de tela e relatórios antigos registram o momento em que foram produzidos. |
+| Controle paralelo | Planilha **Minhas Ações**, em especial `REGRAS_CONTROLE_OPCOES`, base documental e abas de estratégia. Use o conector autenticado quando disponível. Confira divergências contra a origem e preserve a planilha quando o pedido se limitar à aplicação. [Auditoria cruzada](auditoria-cruzada-planilha-2026-11-28.md) |
 
 ### Desfecho de opções no vencimento
 
@@ -84,6 +99,13 @@ Em rolagem, concilie separadamente a saída da série antiga e a entrada da nova
 - **Conciliação.** Compare com as notas e demais fontes do período. Custos compartilhados entram uma vez por nota, sem rateio estimado. Confira capital em garantia, saldo de caixa, prêmio, resultado realizado e apuração no contexto de suas origens. Para inspeção SQL estrita, use acesso somente leitura. Alguns helpers de consulta inicializam estruturas PostgreSQL.
 - **Reparos.** Use a prévia versionada, com impacto por registro e evidência da correção. Valide idempotência e rollback com PostgreSQL descartável. A execução em produção segue a autorização e o escopo específicos do reparo. Preserve os originais e a proveniência.
 - **Persistência entre conversas.** O timer da VPS executa a coleta automática. Acompanhe a saúde e trate falhas nas tarefas de manutenção. Registre o que foi verificado e o que depende de uma fonte ou acesso futuro. Mantenha senhas, conexões completas, notas de corretagem e dados pessoais fora do Git.
+
+### Registro de entrega e retomada
+
+- No relatório do período, registre data, ambiente, origem, posição, alterações feitas e evidência posterior. Aponte o recibo, evento, commit ou release quando houver. No estado operacional, deixe somente o resumo do estado mais recente e o próximo passo verificável, com link para o relatório.
+- Declare quais etapas ocorreram. Um diagnóstico explica o problema. O release publica o fluxo. A aplicação do fluxo grava a operação. A consulta ao banco confirma os efeitos registrados e a conferência visual confirma a projeção para o usuário. A apuração fiscal exige sua própria validação e completude documental.
+- Se o formulário não representar a operação, registre a lacuna e use um fluxo versionado com prévia, transação, proteção contra duplicidade e conferência posterior, de acordo com a operação. Registre a limitação de edição pela interface até existir suporte. Se o navegador estiver indisponível, indique quais telas precisam de conferência e prossiga com as checagens autorizadas que forem independentes.
+- Preserve comparações históricas com a data e a indicação de onde consultar o estado posterior. Ao retomar, confira posição e recibo antes de repetir uma baixa. Vincule cada pendência ao que falta e ao critério que permite encerrá-la.
 
 ## Validação e publicação
 
