@@ -28,8 +28,8 @@ efetiva precisará de conciliação com o extrato. As notas cobrem negócios at�
 | Posição | Registro encontrado | Tratamento |
 | --- | --- | --- |
 | BBASW160 | Ausente | Venda documentada. Snapshots da VPS de 03/11 e 04/11 confirmam strike de R$ 15,54 e vencimento em 19/11. A [B3 identifica a série como PUT](https://arquivos.b3.com.br/bdi/download/bdi/2026-11-12/BDI_03-4_20261112.pdf). Confirmar a destinação na conta antes de gravar a venda e a baixa. |
-| #7 GOAUK13 | Aberta, comprada, 100 a R$ 0,69 | A nota vende 133. Reconciliar a diferença de 33 e o custo pelo documento de ajuste ou compra adicional. |
-| #9 ITSAK1 | Aberta, comprada, 100 a R$ 0,64 e R$ 0,07 de taxas | A nota vende 102. Reconciliar a diferença de 2 e o custo pelo documento de ajuste ou compra adicional. |
+| #7 GOAUK13 | Aberta, comprada, 100 a R$ 0,69 | A nota vende 133, quantidade conciliada com a bonificação de GOAU4. Preservar os R$ 69,00 de prêmio pago e a quantidade de abertura. |
+| #9 ITSAK1 | Aberta, comprada, 100 a R$ 0,64 e R$ 0,07 de taxas | A nota vende 102, quantidade conciliada com a bonificação de ITSA4. Preservar o custo conhecido de R$ 64,07 e a quantidade de abertura. |
 | #4 WEGEK537 | Aberta, comprada, 100 a R$ 2,50, débito de R$ 250,00 no ledger | A nota é compatível com baixa total. A venda líquida de R$ 74,91 implica perda de R$ 175,09 com o custo de entrada cadastrado. A baixa depende de um fluxo que grave o crédito da venda e preserve as despesas. |
 | #78 BBASK266, #79 CMIGK130, #80 BBDCW189, #83 KLBNK196 | Vendidas, abertas, vencimento registrado em 19/11 | Confirmar o destino individual pelas notas, extrato ou declaração. A baixa por expiração, exercício e recompra afeta o caixa, a garantia ou o estoque de modo distinto. |
 
@@ -50,6 +50,27 @@ documenta 2 novas ações por 100. Preserve o custo de aquisição registrado e
 trate separadamente eventuais frações ou créditos amparados por extrato.
 [GOAU4 na B3](https://www.b3.com.br/data/files/7F/F4/83/CB/DA85C91068F985C9AC094EA8/Edital%20-%20Leilao%2018.02%20_085_%20-%20%20Bonificacao.pdf)
 e [bonificação da Itaúsa](https://ri.itausa.com.br/informacoes-financeiras/remuneracao-aos-acionistas/).
+
+O [Manual de Procedimentos Operacionais da Câmara B3](https://www.b3.com.br/data/files/31/36/04/B4/A6A8C910F37907C9AC094EA8/MPO%20da%20Camara%20B3%20-%20Com%20marcas.pdf),
+na seção de eventos corporativos de opções, prevê multiplicar a quantidade
+pelo fator `1 + B` e aplicar o critério de quantidade inteira. A Câmara usa
+truncamento quando o emissor não informa o critério e pode equalizar os totais
+comprados e vendidos. O [fato relevante da Metalúrgica Gerdau](https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&Tela=99&descTipo=IPE&numProtocolo=1457673&numSequencia=982385&numVersao=1)
+confirma a proporção de 0,3333 e a data-base de 18/12/2025. Os comunicados,
+as duas notas de saída e a confirmação do usuário sustentam registrar 133 e
+102 como quantidades ajustadas. A parte decimal teórica de GOAUK13 não
+demonstra crédito na corretora.
+
+| CALL comprada | Custo bruto original | Venda bruta | Resultado bruto | Resultado após despesas individuais conhecidas |
+| --- | ---: | ---: | ---: | ---: |
+| GOAUK13 | R$ 69,00 | R$ 199,50 | R$ 130,50 | R$ 130,25 |
+| ITSAK1 | R$ 64,00 | R$ 71,40 | R$ 7,40 | R$ 7,26 |
+| Total | R$ 133,00 | R$ 270,90 | R$ 137,90 | R$ 137,51 |
+
+As despesas conhecidas são R$ 0,25 na venda de GOAUK13 e R$ 0,07 em cada
+perna de ITSAK1. O total de R$ 137,51 ainda exclui a parcela eventualmente
+atribuível à GOAUK13 na nota de compra compartilhada e qualquer efeito de
+fração que venha a ser comprovado.
 
 ## Vencimento de 19/11
 

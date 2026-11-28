@@ -71,7 +71,9 @@ conferida. Preserve o strike de referência e o valor efetivo de exercício.
   As vendas liquidadas somam R$ 345,49, com crédito individual documentado.
   Em WEGEK537, perda bruta R$ 175,00 e R$ 175,09 após a taxa individual da
   saída, antes de taxa compartilhada de compra. O usuário confirmou os ajustes
-  de GOAUK13 e ITSAK1. Preserve o custo de origem e não invente fluxos de frações.
+  de GOAUK13 e ITSAK1. Os ajustes conciliados e os R$ 137,90 de resultado
+  bruto combinado estão na [auditoria de novembro](auditoria-novembro-2026.md#cruzamento-com-a-produção).
+  Preserve o custo de origem e registre fluxos de frações apenas com evidência.
 - **Posição presente só na aplicação.** KLBNK171 #57, 100 CALLs e custo bruto
   R$ 316,00, tem referência Clear 137259922 no cadastro. A série não aparece
   no controle de compra de CALL nem na busca na base documental examinada.
