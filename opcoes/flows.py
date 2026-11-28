@@ -12,7 +12,12 @@ from .holdings import (
     apply_call_exercise_to_holding,
     apply_put_assignment_to_holding,
 )
-from .portfolio import add_position, close_position, get_position
+from .portfolio import (
+    add_position,
+    close_position,
+    get_position,
+    update_position_performance_metadata,
+)
 from .utils import infer_option_type
 
 
@@ -68,8 +73,13 @@ def assign_put(
     date: str,
     purchase_fees: object,
     conn: Optional[Any] = None,
+    settlement_date: str | None = None,
+    shared_note_ref: str | None = None,
 ) -> None:
     confirmed_date = _require_iso_date(date, label="Exercicio da PUT")
+    cash_date = confirmed_date
+    if settlement_date:
+        cash_date = _require_iso_date(settlement_date, label="Liquidação")
     resolved_purchase_fees = _nonnegative_currency(
         purchase_fees,
         label="Despesas da compra no exercicio",
@@ -91,12 +101,20 @@ def assign_put(
             raise FlowError("Quantidade do exercicio diverge da posição.", underlying=underlying)
         resolved_strike = _positive_float(pos.get("strike"))
         submitted_strike = _positive_float(strike)
-        if resolved_strike <= 0:
+        if shared_note_ref:
+            resolved_strike = submitted_strike
+        elif resolved_strike <= 0:
             resolved_strike = submitted_strike
         elif submitted_strike > 0 and round(submitted_strike - resolved_strike, 4) != 0:
             raise FlowError("Strike do exercicio diverge da posição.", underlying=underlying)
-        if resolved_qty <= 0 or resolved_strike <= 0:
+        if resolved_qty <= 0 or resolved_strike <= 0 or not math.isfinite(resolved_strike):
             raise FlowError("Quantidade ou strike inválido.", underlying=underlying)
+        if shared_note_ref:
+            update_position_performance_metadata(
+                position_id=position_id,
+                conn=active_conn,
+                contract_exercise_strike=resolved_strike,
+            )
 
         close_position(
             position_id=position_id,
@@ -112,14 +130,16 @@ def assign_put(
                 "Despesas da compra nao podem ultrapassar o valor bruto do exercicio.",
                 underlying=underlying,
             )
+        description = f"Exercício PUT {position_id} @ {resolved_strike:.2f}"
+        if shared_note_ref:
+            description += f"; {shared_note_ref}; despesa compartilhada registrada na nota."
+        else:
+            description += f"; despesas da compra: R$ {resolved_purchase_fees:.2f}"
         add_transaction(
-            date=confirmed_date,
+            date=cash_date,
             type=TransactionType.ASSIGNMENT,
             amount=-(cost + resolved_purchase_fees),
-            description=(
-                f"Exercício PUT {position_id} @ {resolved_strike:.2f}; "
-                f"despesas da compra: R$ {resolved_purchase_fees:.2f}"
-            ),
+            description=description,
             position_id=position_id,
             is_simulated=is_simulated,
             conn=active_conn,
@@ -136,6 +156,7 @@ def assign_put(
                 is_simulated=is_simulated,
                 related_position_id=position_id,
                 conn=active_conn,
+                **({"shared_note_ref": shared_note_ref} if shared_note_ref else {}),
             )
 
 

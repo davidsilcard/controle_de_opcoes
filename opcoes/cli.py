@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import datetime as dt
 import getpass
+import json
 import os
 import re
 from pathlib import Path
@@ -29,6 +30,8 @@ from .db_migrate import clone_postgres_schema, migrate_postgres
 from .db_optimize import optimize_postgres_schema
 from .change_history import install_change_history
 from .operation_receipts import install_operation_receipts
+from .flows import FlowError
+from .put_assignment_note import PutExerciseLeg, register_put_assignment_note
 from . import finance
 from .fundamentus import (
     FundamentusFilterConfig,
@@ -943,6 +946,15 @@ def parse_args() -> argparse.Namespace:
         help="Corrige apenas inconsistencias historicas validadas pela auditoria.",
     )
     repairs = repair.add_subparsers(dest="subcmd", required=True)
+    put_note = repairs.add_parser("cash-put-assignment-note", help="Concilia exercícios de PUT da mesma nota com despesa global.")
+    put_note.add_argument("--broker", required=True)
+    put_note.add_argument("--note-number", required=True)
+    put_note.add_argument("--exercise-date", required=True)
+    put_note.add_argument("--settlement-date", required=True)
+    put_note.add_argument("--leg", action="append", required=True, metavar="ID:TICKER:QTD:STRIKE")
+    put_note.add_argument("--shared-fees", required=True)
+    put_note.add_argument("--net-debit", required=True)
+    put_note.add_argument("--apply", action="store_true")
     call_fee_repair = repairs.add_parser(
         "covered-call-exercise-fee",
         help="Simula ou corrige taxa de venda ausente em CALL exercida.",
@@ -1822,6 +1834,16 @@ def main() -> None:
                 f"PM corrigido: R$ {report['corrected_avg_price']:.6f} | "
                 f"ajuste necessario: {'sim' if report['update_required'] else 'nao'}"
             )
+        elif args.subcmd == "cash-put-assignment-note":
+            try:
+                result = register_put_assignment_note(
+                    broker=args.broker, note_number=args.note_number, exercise_date=args.exercise_date,
+                    settlement_date=args.settlement_date, legs=[PutExerciseLeg.parse(raw) for raw in args.leg],
+                    shared_fees=args.shared_fees, net_debit=args.net_debit, apply=args.apply,
+                )
+            except (ValueError, FlowError) as exc:
+                raise SystemExit(f"Nota não registrada: {exc}") from exc
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.subcmd == "cash-put-exercise":
             try:
                 report = repair_cash_put_exercise(

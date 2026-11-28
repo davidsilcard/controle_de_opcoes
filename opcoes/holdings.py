@@ -753,6 +753,7 @@ def apply_put_assignment_to_holding(
     is_simulated: bool,
     related_position_id: int | None = None,
     conn: Any | None = None,
+    shared_note_ref: str | None = None,
 ) -> dict[str, Any]:
     normalized = _normalize_ticker(ticker)
     qty_val = int(qty or 0)
@@ -797,6 +798,9 @@ def apply_put_assignment_to_holding(
                 f"despesas da compra: R$ {fees_val:.2f}"
             ).strip()
         )
+        if shared_note_ref:
+            needs_review = True
+            notes = f"Exercício da PUT {related_position_id}; {shared_note_ref}; PM sem rateio da despesa compartilhada."
 
         with db.cursor() as cur:
             if current is None:

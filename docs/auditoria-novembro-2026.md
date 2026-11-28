@@ -86,16 +86,17 @@ e [regras de exercício da B3](https://b3.com.br/pt_br/produtos-e-servicos/negoc
 | CMIGK130 | CALL | CMIG4 R$ 10,94 | R$ 12,80 | Fora do dinheiro |
 | KLBNK196 | CALL | KLBN11 R$ 16,94 | R$ 19,63 | Fora do dinheiro |
 | BBASW160 | PUT | BBAS3 R$ 14,30 | R$ 15,54 | Dentro do dinheiro |
-| BBDCW189 | PUT | BBDC4 R$ 13,83 | R$ 18,22 | Dentro do dinheiro |
+| BBDCW189 | PUT | BBDC4 R$ 13,83 | R$ 18,20 no exercício | Dentro do dinheiro |
 
-A cotação dá a leitura do vencimento. Para a baixa na conta, confirme se
-as CALLs permaneceram abertas até 19/11 e se as PUTs geraram compra das
-ações ou foram recompradas. Se houve exercício, a nota ou o extrato permite
-validar quantidade, valor e despesas individualizadas antes da gravação.
+## Produção em 28/11
+
+- Baixadas por expiração na interface as CALLs BBASK266 (#78), CMIGK130 (#79) e KLBNK196 (#83), com data de 19/11. A conclusão decorre das cotações e das notas auditadas. O PostgreSQL confirmou as três baixas e R$ 4.663,75 de resultado após despesas individuais registradas, antes das despesas compartilhadas. A interface confirmou a liberação de 5.900 ações e units. Os prêmios já constavam em outubro.
+- Cadastrada pela interface a venda de BBASW160 (#84) em 03/11, nota BTG 35593069. O PostgreSQL confirmou R$ 309,60 de prêmio após despesas e R$ 46,44 de provisão. A liquidação de 04/11 ficou no histórico da posição.
+- A nota BTG 36040911 confirma 5.100 BBDC4 a R$ 18,20 e 1.000 BBAS3 a R$ 15,54, em 19/11 com liquidação em 24/11. O strike de abertura de BBDCW189 é R$ 18,22. O débito líquido de R$ 108.512,40 contém R$ 152,40 em despesas compartilhadas.
 
 ## Próxima execução
 
-1. Confirmar o desfecho das cinco opções vendidas acima. A origem das quantidades ajustadas já foi declarada pelo usuário.
+1. Registrar os exercícios das duas PUTs com a despesa única da nota. Verificar as datas de exercício e liquidação, as compras de ações e o colateral.
 2. Planejar a baixa de opção comprada. O fluxo atual em [`finance.py`](../opcoes/finance.py) calcula `REALIZED`, mas não cria `SELL` da opção comprada e pode alterar o tratamento da taxa de aquisição. A baixa deve preservar o `BUY` original e gravar o crédito líquido da venda e o resultado, uma vez e na mesma transação, com teste de rollback. Evitar crédito avulso como substituto.
 3. Aplicar somente fatos conciliados. Conferir estados, recibos ou revisões, lançamentos no caixa, reservas e apuração. A apuração fiscal de novembro permanece aberta.
 
