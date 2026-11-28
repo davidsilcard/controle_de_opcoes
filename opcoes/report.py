@@ -444,49 +444,72 @@ def _fetch_recurring_opportunities(
         except ValueError:
             window_start = latest_snapshot_date
 
+    # Step through distinct dates via the leading column of the primary key.
     total_snapshots_row = conn.execute(
-        "SELECT COUNT(DISTINCT snapshot_date) FROM option_snapshots WHERE snapshot_date >= ?",
+        """
+        WITH RECURSIVE snapshot_days (snapshot_date) AS (
+            (SELECT snapshot_date FROM option_snapshots
+             WHERE snapshot_date >= ? ORDER BY snapshot_date LIMIT 1)
+            UNION ALL
+            SELECT next_day.snapshot_date
+            FROM snapshot_days
+            CROSS JOIN LATERAL (
+                SELECT snapshot_date FROM option_snapshots
+                WHERE snapshot_date > snapshot_days.snapshot_date
+                ORDER BY snapshot_date LIMIT 1
+            ) AS next_day
+        )
+        SELECT COUNT(*) FROM snapshot_days
+        """,
         (window_start,),
     ).fetchone()
     snapshot_days = int(_first_column(total_snapshots_row) or 0) if total_snapshots_row else 0
 
+    # The primary key makes each ticker unique by date. The array maximum keeps
+    # the score of the latest qualifying row to order candidates before lookup.
     filtered_query = """
-        WITH filtered AS (
-            SELECT *
+        WITH recurring_stats AS (
+            SELECT ticker,
+                   MAX(underlying) AS underlying,
+                   MAX(option_type) AS option_type,
+                   COUNT(*) AS hits,
+                   MIN(snapshot_date) AS first_seen,
+                   MAX(snapshot_date) AS last_seen,
+                   MAX(ARRAY[snapshot_date, score_total]) AS last_snapshot_score
             FROM option_snapshots
             WHERE snapshot_date >= ?
               AND CAST(NULLIF(REPLACE(TRIM("score_total"), ',', '.'), '') AS REAL) >= ?
               AND ("trend_flag" = '1' OR "trend_flag" = '')
-        ),
-        agg AS (
-            SELECT
-                ticker,
-                MAX(underlying) AS underlying,
-                MAX(option_type) AS option_type,
-                COUNT(*) AS hits,
-                MIN(snapshot_date) AS first_seen,
-                MAX(snapshot_date) AS last_seen
-            FROM filtered
             GROUP BY ticker
+        ),
+        top_recurring AS (
+            SELECT *,
+                   CAST(NULLIF(REPLACE(TRIM(last_snapshot_score[2]), ',', '.'), '') AS REAL) AS score_order
+            FROM recurring_stats
+            ORDER BY hits DESC,
+                     score_order DESC,
+                     last_seen DESC
+            LIMIT ?
         )
         SELECT
-            agg.ticker,
-            agg.underlying,
-            agg.option_type,
-            agg.hits,
-            agg.first_seen,
-            agg.last_seen,
-            f.score_total AS last_score,
-            f."%_Alta_p_2x" AS pct_2x,
-            f.ultimo AS last_price,
-            f.underlying_price AS last_underlying_price,
-            f.dias_uteis AS dias_uteis
-        FROM agg
-        LEFT JOIN filtered f ON f.ticker = agg.ticker AND f.snapshot_date = agg.last_seen
-        ORDER BY agg.hits DESC,
-                 CAST(NULLIF(REPLACE(TRIM(f.score_total), ',', '.'), '') AS REAL) DESC,
-                 agg.last_seen DESC
-        LIMIT ?
+            top_recurring.ticker,
+            top_recurring.underlying,
+            top_recurring.option_type,
+            top_recurring.hits,
+            top_recurring.first_seen,
+            top_recurring.last_seen,
+            last_snapshot.score_total AS last_score,
+            last_snapshot."%_Alta_p_2x" AS pct_2x,
+            last_snapshot.ultimo AS last_price,
+            last_snapshot.underlying_price AS last_underlying_price,
+            last_snapshot.dias_uteis
+        FROM top_recurring
+        JOIN option_snapshots AS last_snapshot
+          ON last_snapshot.snapshot_date = top_recurring.last_seen
+         AND last_snapshot.ticker = top_recurring.ticker
+        ORDER BY top_recurring.hits DESC,
+                 top_recurring.score_order DESC,
+                 top_recurring.last_seen DESC
     """
     rows = conn.execute(filtered_query, (window_start, min_score, limit)).fetchall()
     results: List[Dict[str, object]] = []

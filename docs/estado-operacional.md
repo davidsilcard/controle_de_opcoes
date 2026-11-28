@@ -22,6 +22,11 @@ Em 28/11, o Ranking diário ficou no carregamento após um HTTP 500 em
 `REAL`. A consulta somente leitura encontrou 45.407 alvos de duplicação
 ausentes em 61.045 linhas no snapshot de 26/11. A correção trata ausências
 nas consultas diária e recorrente e exibe erro com tentativa de recarregar.
+Após o release `de2ea67`, a consulta diária devolveu resultados e a contagem
+de datas para a janela de 200 dias excedeu 40 segundos. A consulta revisada
+usa o índice existente para encontrar as datas distintas e busca os dados
+completos só das séries selecionadas. A prévia somente leitura encontrou 126
+datas e retornou as 15 séries solicitadas em cerca de 12 segundos.
 
 | Prioridade | Próximo passo e critério |
 | --- | --- |
