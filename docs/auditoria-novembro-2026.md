@@ -99,8 +99,14 @@ e [regras de exercício da B3](https://b3.com.br/pt_br/produtos-e-servicos/negoc
 
 ## Próxima execução
 
-1. Na próxima sessão autenticada no navegador, confirmar o colateral na aba Cash-Covered Put, os estoques de BBAS3 e BBDC4 e as três vendas no resumo de baixas de novembro em Posições.
+1. Na próxima sessão autenticada no navegador, confirmar as três vendas (GOAUK13, ITSAK1 e WEGEK537) no resumo de baixas de novembro em Posições, conforme os recibos 29, 30 e 31.
 2. Manter a apuração fiscal de novembro aberta. A aplicação ainda trata os prêmios das PUTs exercidas como resultado da baixa. Comparar a apuração com o custo fiscal das ações recebidas, que deve considerar o prêmio quando não há venda à vista no exercício. Revisar as despesas das notas e a completude das demais operações. [IN RFB nº 1.585, art. 60](https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=67494)
+
+## Conferência das telas em 28/11
+
+- Em Cash-Covered Put, a sessão autenticada exibiu colateral real de R$ 0,00 e caixa disponível de R$ 4.080,91. Os avisos por ativo exibiram as baixas de BBDCW189 e BBASW160 em 19/11, com débitos de R$ 92.820,00 e R$ 15.540,00. O extrato da estratégia exibiu os dois exercícios e uma linha para as despesas compartilhadas da nota BTG 36040911.
+- Em Covered Call, o estoque real exibiu 3.300 BBAS3 e 5.100 BBDC4, com zero unidades reservadas para cada ativo. As quantidades livres coincidem com os totais.
+- Ao abrir Posições, o controle do navegador foi interrompido por falta de identificação confiável da URL no Windows. A conferência das três vendas na tela segue pendente. A evidência de gravação continua nos recibos e na consulta ao PostgreSQL da seção de produção.
 
 Identificação das fontes por SHA-256, sem anexar PDFs ou dados cadastrais:
 
