@@ -51,6 +51,14 @@ sem a sessão do navegador. Confirme o ambiente e os schemas antes de executar.
 
 ## Atualização e auditoria
 
+### Metodologia de auditoria
+
+1. Leia as notas disponíveis, a base documental e as posições antes de perguntar. Identifique a execução por corretora, conta quando relevante, pregão, nota, ticker exato, mercado e lado. Distinga execuções repetidas pela identificação de origem ou sequência e trate explicitamente os vínculos de uma nota com vários negócios.
+2. Confira vencimento, strike vigente, ativo-base, multiplicador e preço de referência da sessão. Pesquise eventos corporativos durante a vigência da série, com prioridade para B3, CVM e emissor. Preserve a quantidade e o custo de aquisição originais e mantenha separadas as condições ajustadas. Uma nota de negociação pode não existir para um ajuste contratual.
+3. Classifique ITM, OTM ou ATM. Identifique recompra, venda de encerramento ou exercício nas fontes pesquisadas. Registre expiração provável por mercado em separado de expiração ou exercício confirmados. Use a evidência do desfecho para gravar estoque, caixa e liberação da garantia. Pergunte somente sobre dúvida material que reste, indicando a fonte ou o dado privado que falta.
+4. Concilie em três dimensões. Fluxo de caixa usa a liquidação documental, resultado usa a natureza e a data do desfecho, e situação do contrato controla a exposição. Uma venda documentada gera seu prêmio independentemente de o desfecho estar pendente. Subtraia despesas globais uma vez por nota e preserve custos individuais quando comprovados.
+5. Antes e depois de gravar, compare a origem, quantidade, datas, caixa, resultado, estoque, garantia e hipóteses pendentes. A [comparação de 28/11](auditoria-cruzada-planilha-2026-11-28.md) reúne exemplos do que já coincide e dos fluxos que ainda exigem correção.
+
 ### Desfecho de opções no vencimento
 
 Use o fechamento oficial de cada ativo na sessão de vencimento e o strike

@@ -8,6 +8,7 @@ Arquitetura operacional consolidada em **PostgreSQL** para manter histórico ún
 - [Continuidade](docs/continuidade.md) reúne a arquitetura, as fontes dos dados, os contratos das telas e o procedimento de manutenção.
 - [Estado operacional](docs/estado-operacional.md) registra as últimas verificações, as pendências e a evidência de cada uma.
 - [Auditoria de novembro de 2026](docs/auditoria-novembro-2026.md) registra as notas conciliadas e as evidências ainda necessárias para as baixas.
+- [Comparação com o controle documental](docs/auditoria-cruzada-planilha-2026-11-28.md) registra divergências entre a planilha, as notas e a aplicação publicada.
 
 ## Pré-requisitos
 

@@ -1,5 +1,7 @@
 # Auditoria parcial de novembro de 2026
 
+Atualização em 28/11. A [auditoria cruzada com a planilha](auditoria-cruzada-planilha-2026-11-28.md) ampliou o recorte de quatro para 11 notas e confirmou no PDF os exercícios de BBASW160 e BBDCW189. Para o desfecho das PUTs e o fluxo documental, prevalece essa conferência posterior.
+
 Conferência em 28/11/2026. Revisadas visualmente sete páginas de dois PDFs,
 com quatro notas de negociação. A produção (`44ce33f`) foi consultada por SSH
 em transação PostgreSQL somente leitura. A identidade do schema operacional
