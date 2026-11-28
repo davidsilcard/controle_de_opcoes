@@ -94,10 +94,12 @@ e [regras de exercício da B3](https://b3.com.br/pt_br/produtos-e-servicos/negoc
 - Cadastrada pela interface a venda de BBASW160 (#84) em 03/11, nota BTG 35593069. O PostgreSQL confirmou R$ 309,60 de prêmio após despesas e R$ 46,44 de provisão. A liquidação de 04/11 ficou no histórico da posição.
 - A nota BTG 36040911 confirma 5.100 BBDC4 a R$ 18,20 e 1.000 BBAS3 a R$ 15,54, em 19/11 com liquidação em 24/11. O strike de abertura de BBDCW189 é R$ 18,22. O débito líquido de R$ 108.512,40 contém R$ 152,40 em despesas compartilhadas.
 - Os dois exercícios foram registrados pelo fluxo de nota compartilhada do release `064dc8e`, recibo 28. O PostgreSQL confirmou os débitos de R$ 92.820,00 e R$ 15.540,00 e a despesa de R$ 152,40 uma única vez no lançamento 174. Estoque após o exercício: 5.100 BBDC4 e 3.300 BBAS3. Ambos os preços médios operacionais ficaram em revisão.
+- O release `fa4eff4` foi publicado com CI PostgreSQL e Chromium aprovados. As vendas de GOAUK13 (#7), ITSAK1 (#9) e WEGEK537 (#4) foram registradas com os recibos 29, 30 e 31. O PostgreSQL confirmou as três baixas, os débitos originais 72, 71 e 70 e três créditos que somam R$ 345,49. O resultado combinado com as despesas individuais conhecidas foi de −R$ 37,58. Não foram lançadas frações de bonificação ou despesas sem suporte documental.
+- A consulta posterior confirmou zero posições reais abertas da estratégia Cash-Covered Put. A conferência visual do pós-exercício e das vendas compradas ficou pendente porque o Computer Use parou ao identificar a aba no Chrome. A conferência visual das três expirações de Covered Call ocorreu durante as baixas.
 
 ## Próxima execução
 
-1. Aplicar e verificar as notas de venda de GOAUK13, ITSAK1 e WEGEK537 após aprovação do CI do fluxo que preserva o `BUY`, grava o `SELL` e calcula o resultado na mesma transação.
+1. Na próxima sessão autenticada no navegador, confirmar o colateral na aba Cash-Covered Put, os estoques de BBAS3 e BBDC4 e as três vendas no resumo de baixas de novembro em Posições.
 2. Manter a apuração fiscal de novembro aberta. A aplicação ainda trata os prêmios das PUTs exercidas como resultado da baixa. Comparar a apuração com o custo fiscal das ações recebidas, que deve considerar o prêmio quando não há venda à vista no exercício. Revisar as despesas das notas e a completude das demais operações. [IN RFB nº 1.585, art. 60](https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=67494)
 
 Identificação das fontes por SHA-256, sem anexar PDFs ou dados cadastrais:
