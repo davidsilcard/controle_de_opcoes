@@ -86,6 +86,13 @@ conferida. Preserve o strike de referência e o valor efetivo de exercício.
 
 ## Correções a preparar
 
+Em 28/11, o Computer Use confirmou no Chrome autenticado que o Cash-Covered
+Put mostra BBDCW189 com R$ 92.922,00 reservados e a confirmação de exercício
+instrui a distribuir despesas de notas com várias compras. Essa instrução
+conflita com o tratamento da nota 36040911, que tem R$ 152,40 de custo global.
+O Covered Call mostra as três reservas em baixa pendente e oferece a ação
+de expiração. Foram abertas e fechadas as prévias sem confirmar os formulários.
+
 1. Separar cadastro de prêmio do desfecho. Registrar BBASW160 uma vez e
    preparar a aplicação atômica das duas baixas da nota 36040911. O fluxo
    [`assign_put`](../opcoes/flows.py) parte do strike resolvido da posição,

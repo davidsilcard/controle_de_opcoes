@@ -10,6 +10,7 @@
 ## Regras do projeto
 
 - Em auditorias, pesquise primeiro e pergunte depois. Cruze notas, base documental, cadastro da série, regras da B3 e eventos corporativos antes de pedir ao usuário uma informação. Registre a origem e o grau de certeza de cada conclusão conforme o [guia de continuidade](docs/continuidade.md#metodologia-de-auditoria).
+- Se a tarefa pedir atualização do controle, confira primeiro os formulários autenticados com Computer Use quando disponível. Valide cada fluxo com os efeitos esperados nas telas relacionadas e no banco. Registre se a etapa terminou em diagnóstico, correção publicada ou conciliação gravada e conferida.
 - Mantenha as operações com opções, seus valores e suas datas compreensíveis para o investidor. Mostre avisos claros sobre os efeitos de cada decisão.
 - Divida a aplicação por responsabilidades e estratégias. Cada aba tem contrato funcional próprio. Preserve as funções existentes em alterações de interface, carregamento progressivo, cache e backend.
 - Mantenha a implementação específica ou duplique temporariamente o comportamento por estratégia quando faltar paridade. Remova o fluxo legado depois de comprovar a paridade na nova implementação.

@@ -58,6 +58,7 @@ sem a sessão do navegador. Confirme o ambiente e os schemas antes de executar.
 3. Classifique ITM, OTM ou ATM. Identifique recompra, venda de encerramento ou exercício nas fontes pesquisadas. Registre expiração provável por mercado em separado de expiração ou exercício confirmados. Use a evidência do desfecho para gravar estoque, caixa e liberação da garantia. Pergunte somente sobre dúvida material que reste, indicando a fonte ou o dado privado que falta.
 4. Concilie em três dimensões. Fluxo de caixa usa a liquidação documental, resultado usa a natureza e a data do desfecho, e situação do contrato controla a exposição. Uma venda documentada gera seu prêmio independentemente de o desfecho estar pendente. Subtraia despesas globais uma vez por nota e preserve custos individuais quando comprovados.
 5. Antes e depois de gravar, compare a origem, quantidade, datas, caixa, resultado, estoque, garantia e hipóteses pendentes. A [comparação de 28/11](auditoria-cruzada-planilha-2026-11-28.md) reúne exemplos do que já coincide e dos fluxos que ainda exigem correção.
+6. Para atualizar o controle, abra o fluxo oficial da estratégia no navegador, confira campos e instruções e valide a posição e as projeções nas telas afetadas. Use a consulta à VPS para verificar os eventos e o vínculo entre eles. Considere a atualização concluída depois de conferir o que ficou gravado e o que o usuário vê.
 
 ### Desfecho de opções no vencimento
 
