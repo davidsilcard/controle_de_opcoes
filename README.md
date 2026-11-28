@@ -319,6 +319,11 @@ Na interface web, a aba `Ranking diario` continua usando carregamento progressiv
 
 ### Posições
 
+Na Covered Call, o filtro rápido e o painel usam o estoque consolidado para
+cada ativo, inclusive quando o saldo cadastrado é zero. Uma CALL com data de
+contrato já vencida e baixa em aberto recebe o aviso **Baixa pendente**. A
+posição segue disponível para conciliação e a reserva permanece até a baixa.
+
 O filtro da grade de posições não altera o quadro de estoque consolidado: total,
 reservado e livre são calculados com todas as posições abertas, inclusive as
 que não correspondem ao ticker pesquisado. Para uma nova Covered Call, confirme

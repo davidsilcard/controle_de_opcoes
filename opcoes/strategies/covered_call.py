@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Any, Dict, List, Mapping, Tuple
 
 from .. import finance
 from ..covered_call_guard import audit_covered_call_positions
 from ..holdings import list_holding_events, list_holding_snapshots
+from ..market_calendar import market_now
 from ..market_data import (
     format_market_timestamp_label,
     market_source_label,
@@ -117,12 +119,21 @@ def _stock_reference_underlying(pos: Mapping[str, Any]) -> str:
     return ticker
 
 
+def _is_past_contract_expiry(pos: Mapping[str, Any], today: date) -> bool:
+    try:
+        expiry = date.fromisoformat(str(pos.get("contract_expiry") or ""))
+    except ValueError:
+        return False
+    return expiry < today
+
+
 def _build_underlying_quick_filter(
     positions_open: List[Dict],
     current_underlying: str,
     holding_snapshots: List[Dict[str, Any]] | None = None,
 ) -> List[Dict[str, Any]]:
     rows: Dict[str, Dict[str, Any]] = {}
+    today = market_now().date()
 
     def _ensure_row(ticker: str) -> Dict[str, Any]:
         return rows.setdefault(
@@ -133,6 +144,7 @@ def _build_underlying_quick_filter(
                 "qty_simulated": 0,
                 "qty_total": 0,
                 "has_open_calls": False,
+                "has_pending_calls": False,
             },
         )
 
@@ -162,7 +174,10 @@ def _build_underlying_quick_filter(
             and _is_short_strategy_position(pos, "covered_call")
         ):
             item = _ensure_row(underlying)
-            item["has_open_calls"] = True
+            if _is_past_contract_expiry(pos, today):
+                item["has_pending_calls"] = True
+            else:
+                item["has_open_calls"] = True
 
     selected = (current_underlying or "").strip().upper()
     if selected:
@@ -173,19 +188,9 @@ def _build_underlying_quick_filter(
         if not ticker:
             continue
         item = _ensure_row(ticker)
-        if snapshot.get("is_simulated"):
-            item["qty_simulated"] = max(
-                int(item.get("qty_simulated") or 0),
-                int(snapshot.get("shares_total") or 0),
-            )
-        else:
-            item["qty_real"] = max(
-                int(item.get("qty_real") or 0),
-                int(snapshot.get("shares_total") or 0),
-            )
+        qty_key = "qty_simulated" if snapshot.get("is_simulated") else "qty_real"
+        item[qty_key] = int(snapshot.get("shares_total") or 0)
         item["qty_total"] = int(item["qty_real"] + item["qty_simulated"])
-        if int(snapshot.get("shares_reserved") or 0) > 0:
-            item["has_open_calls"] = True
 
     ordered = sorted(
         rows.values(),
@@ -330,7 +335,7 @@ def _bova_coverage(
     free_min = None
     free_max = None
     free_avg = None
-    if holding_snapshot is not None and int(holding_snapshot.get("shares_total") or 0) > 0:
+    if holding_snapshot is not None:
         shares_total = int(holding_snapshot.get("shares_total") or 0)
         shares_covered = int(holding_snapshot.get("shares_reserved") or 0)
         shares_free = max(int(holding_snapshot.get("shares_free") or 0), 0)
@@ -599,6 +604,9 @@ def calculate_covered_call_strategy(
     )
     covered_real = _apply_buyback_metrics(covered_real, buyback_target_pct=buyback_target_pct)
     covered_sim = _apply_buyback_metrics(covered_sim, buyback_target_pct=buyback_target_pct)
+    today = market_now().date()
+    for pos in covered_real + covered_sim:
+        pos["expiry_pending"] = _is_past_contract_expiry(pos, today)
 
     # Reuses the existing helper, but we need to adapt _fetch_bova_suggestions logic
     # to accept rows instead of fetching them.
@@ -729,8 +737,12 @@ def calculate_covered_call_strategy(
             "hits_count": hits_count,
         },
         "buyback_target_pct": buyback_target_pct,
-        "buyback_candidates_real": [p for p in covered_real if p.get("buyback_target_hit")],
-        "buyback_candidates_simulated": [p for p in covered_sim if p.get("buyback_target_hit")],
+        "buyback_candidates_real": [
+            p for p in covered_real if p.get("buyback_target_hit") and not p["expiry_pending"]
+        ],
+        "buyback_candidates_simulated": [
+            p for p in covered_sim if p.get("buyback_target_hit") and not p["expiry_pending"]
+        ],
     }
 
 
@@ -766,7 +778,6 @@ def get_covered_call_context(
     positions_open = _mark_snapshot_market_rows(positions_open)
     with timed_stage("covered_call.holding_snapshots"):
         holding_snapshots = list_holding_snapshots(
-            underlying_filter=underlying or None,
             positions_open=positions_open,
         )
     underlying_quick_filter = _build_underlying_quick_filter(
@@ -782,7 +793,6 @@ def get_covered_call_context(
         quote = fetch_latest_underlying_quote(underlying)
     quote = _mark_snapshot_quote(quote)
     with timed_stage("covered_call.audit"):
-        audit_holding_snapshots = list_holding_snapshots()
         covered_call_ledger_sums = finance.get_ledger_sums_by_position(
             types=[
                 finance.TransactionType.PREMIUM,
@@ -796,7 +806,7 @@ def get_covered_call_context(
         covered_call_audit_issues = audit_covered_call_positions(
             positions_all,
             ledger_sums=covered_call_ledger_sums,
-            holding_snapshots=audit_holding_snapshots,
+            holding_snapshots=holding_snapshots,
             holding_events=list_holding_events(),
         )
 
@@ -966,7 +976,6 @@ def get_covered_call_shell_context(
         positions_all = list_positions(include_closed=True)
     with timed_stage("covered_call.shell.holding_snapshots"):
         holding_snapshots = list_holding_snapshots(
-            underlying_filter=underlying or None,
             positions_open=positions_open,
         )
 
@@ -1023,7 +1032,6 @@ def get_covered_call_shell_context(
         )
     )
     with timed_stage("covered_call.shell.audit"):
-        audit_holding_snapshots = list_holding_snapshots()
         covered_call_ledger_sums = finance.get_ledger_sums_by_position(
             types=[
                 finance.TransactionType.PREMIUM,
@@ -1037,7 +1045,7 @@ def get_covered_call_shell_context(
         covered_call_audit_issues = audit_covered_call_positions(
             positions_all,
             ledger_sums=covered_call_ledger_sums,
-            holding_snapshots=audit_holding_snapshots,
+            holding_snapshots=holding_snapshots,
             holding_events=list_holding_events(),
         )
 

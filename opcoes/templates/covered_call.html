@@ -355,6 +355,9 @@
                           Aberta
                         </span>
                       {% endif %}
+                      {% if item.has_pending_calls %}
+                        <span class="badge text-bg-warning">Baixa pendente</span>
+                      {% endif %}
                     </span>
                     <span class="d-flex align-items-center gap-2">
                       {% if item.qty_total > 0 %}
@@ -370,7 +373,7 @@
               {% endif %}
             </div>
             <div class="card-footer small text-muted">
-              Ativos da garantia para trocar o alvo sem digitar. O selo <strong>Aberta</strong> mostra onde já existe call em aberto.
+              Ativos da garantia para trocar o alvo. <strong>Baixa pendente</strong> indica vencimento já ocorrido com reserva mantida até o registro do desfecho.
             </div>
           </div>
         </aside>

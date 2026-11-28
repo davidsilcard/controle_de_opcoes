@@ -1,8 +1,16 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 
-from opcoes.strategies.covered_call import get_covered_call_context, get_covered_call_shell_context
+from opcoes.strategies.covered_call import (
+    _bova_coverage,
+    _build_underlying_quick_filter,
+    calculate_covered_call_strategy,
+    get_covered_call_context,
+    get_covered_call_shell_context,
+)
 from opcoes.web import create_app
 
 
@@ -13,6 +21,60 @@ def _covered_call_audit_db_mocks(monkeypatch):
         lambda **_kwargs: {},
     )
     monkeypatch.setattr("opcoes.strategies.covered_call.list_holding_events", lambda **_kwargs: [])
+
+
+def test_consolidated_stock_replaces_legacy_quantities_including_zero() -> None:
+    lots = [
+        {"id": 1, "ticker": "CAML3", "underlying": "CAML3", "qty": 1000, "side": "long"},
+        {"id": 2, "ticker": "BBAS3", "underlying": "BBAS3", "qty": 1000, "side": "long"},
+    ]
+    sold = {"ticker": "CAML3", "shares_total": 0, "shares_reserved": 0, "shares_free": 0}
+    current = {"ticker": "BBAS3", "shares_total": 2300}
+
+    quick = {
+        row["ticker"]: row
+        for row in _build_underlying_quick_filter(lots, "CMIG4", [sold, current])
+    }
+    assert quick["CAML3"]["qty_real"] == 0
+    assert quick["BBAS3"]["qty_real"] == 2300
+    summary, _, _ = _bova_coverage(lots, "CAML3", holding_snapshot=sold)
+    assert summary["shares_total"] == summary["shares_free"] == 0
+
+
+def test_expired_covered_call_awaits_settlement_with_reservation(monkeypatch) -> None:
+    monkeypatch.setattr("opcoes.strategies.covered_call.market_now", lambda: datetime(2026, 11, 28))
+    call = {
+        "ticker": "CMIGK130",
+        "underlying": "CMIG4",
+        "qty": 2600,
+        "side": "short",
+        "strategy_tag": "covered_call",
+        "contract_expiry": "2026-11-19",
+        "entry_price": 0.16,
+        "last_price": 0.01,
+    }
+    holding = {"ticker": "CMIG4", "shares_total": 2600, "shares_reserved": 2600, "shares_free": 0}
+    quick = _build_underlying_quick_filter([call], "CMIG4", [holding])[0]
+    assert quick["has_pending_calls"] is True
+    assert quick["has_open_calls"] is False
+
+    context = calculate_covered_call_strategy(
+        "CMIG4",
+        [call],
+        [],
+        None,
+        min_extrinsic=0.5,
+        min_days=2,
+        max_days=90,
+        min_dist_strike=2.0,
+        buyback_target_pct=70.0,
+        target_upside_pct=12.0,
+        only_target_hits=True,
+        holding_snapshots=[holding],
+    )
+    assert context["covered_real"][0]["expiry_pending"] is True
+    assert context["stock_real"]["shares_covered"] == 2600
+    assert context["buyback_candidates_real"] == []
 
 
 def test_covered_call_context_uses_snapshot_data_in_primary_flow(monkeypatch) -> None:

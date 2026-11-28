@@ -51,6 +51,24 @@ sem a sessão do navegador. Confirme o ambiente e os schemas antes de executar.
 
 ## Atualização e auditoria
 
+### Desfecho de opções no vencimento
+
+Use o fechamento oficial de cada ativo na sessão de vencimento e o strike
+válido daquela série. Confira primeiro se a posição permaneceu aberta até o
+vencimento. O exercício esperado pode diferir do registrado na corretora por
+recompra anterior ou instrução de contra exercício. [Regras de exercício da B3](https://b3.com.br/pt_br/produtos-e-servicos/negociacao/renda-variavel/opcoes-sobre-acoes.htm)
+
+| Estratégia | Expiração sem exercício | Exercício confirmado |
+| --- | --- | --- |
+| CALL vendida coberta | Encerra a opção e libera as ações reservadas. O estoque de ações permanece. | Registra venda das ações pelo strike, baixa do estoque e efeito no caixa. |
+| PUT vendida com caixa | Encerra a opção e libera o colateral. O estoque de ações permanece. | Registra compra das ações pelo strike, entrada no estoque e débito com as despesas atribuídas. |
+| CALL comprada | Encerra a opção. O custo do prêmio compõe o resultado. | O titular compra as ações pelo strike. Concilie a aquisição e a opção. |
+| PUT comprada | Encerra a opção. O custo do prêmio compõe o resultado. | O titular vende as ações pelo strike. Concilie a venda e a opção. |
+
+Uma recompra da opção vendida encerra a obrigação. A venda da opção comprada
+encerra o direito. Cada transação tem seu preço, quantidade, data e despesas.
+Em rolagem, concilie separadamente a saída da série antiga e a entrada da nova.
+
 - **Acesso operacional.** Execute os comandos da VPS pelo alias SSH `hostinger-opcoes`. Para verificar o PostgreSQL, use `db check` pelo container web com a configuração já carregada. Veja o [comando no README](../README.md#compose-para-producao-na-vps).
 - **Mercado.** O timer da VPS inicia a coleta de segunda a sexta às 02h de Brasília. O ciclo verifica o banco, coleta, exporta o snapshot, atualiza a Fundamentus e aplica retenção de mercado. O watchdog sinaliza falhas ou travamentos. Verifique status, journal, data e cobertura das fontes. Se estiver desatualizado e houver indicação para reprocessar, use o mesmo serviço, conforme o [runbook do README](../README.md#como-validar-se-o-scrape-esta-funcionando). Ele usa o bloqueio do ciclo agendado.
 - **Operações do usuário.** O usuário pode cadastrar e atualizar pelas telas autenticadas. Ao cuidar de registros, confira conta, modo, data de pregão, posição, nota ou declaração, custos e eventuais recibos. Use mesmo fluxo e verifique depois os efeitos em posição, caixa, estoque e apuração. Diferencie declaração, comprovação documental e campo pendente. Uma cotação posterior ao negócio precisa de data e fonte próprias.

@@ -178,7 +178,10 @@
         {% for pos in covered_real %}
           <tr>
             <td>{{ pos.ticker }}</td>
-            <td>{{ pos.vencimento or '-' }}</td>
+            <td>
+              {{ pos.contract_expiry or pos.vencimento or '-' }}
+              {% if pos.expiry_pending %}<div class="badge text-bg-warning">Vencida · baixa pendente</div>{% endif %}
+            </td>
             <td class="text-end">{{ pos.open_qty }}</td>
             <td class="text-end">
               {% if pos.last_price is not none %}
@@ -228,7 +231,10 @@
         {% for pos in covered_sim %}
           <tr>
             <td>{{ pos.ticker }}</td>
-            <td>{{ pos.vencimento or '-' }}</td>
+            <td>
+              {{ pos.contract_expiry or pos.vencimento or '-' }}
+              {% if pos.expiry_pending %}<div class="badge text-bg-warning">Vencida · baixa pendente</div>{% endif %}
+            </td>
             <td class="text-end">{{ pos.open_qty }}</td>
             <td class="text-end">
               {% if pos.last_price is not none %}
