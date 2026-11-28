@@ -336,15 +336,15 @@ def _fetch_opportunities(
             "prob_be_pct"
         FROM option_snapshots
         WHERE snapshot_date = ?
-          AND CAST(REPLACE("score_total", ',', '.') AS REAL) >= ?
+          AND CAST(NULLIF(REPLACE(TRIM("score_total"), ',', '.'), '') AS REAL) >= ?
           AND ("trend_flag" = '1' OR "trend_flag" = '')
           AND (
                 "distorcao_flag" IS NULL
              OR "distorcao_flag" = ''
-             OR ABS(CAST("distorcao_preco_pct" AS REAL)) <= 50.0
+             OR ABS(CAST(NULLIF(REPLACE(TRIM("distorcao_preco_pct"), ',', '.'), '') AS REAL)) <= 50.0
           )
-        ORDER BY CAST(REPLACE("score_total", ',', '.') AS REAL) DESC,
-                 CAST(REPLACE("%_Alta_p_2x", ',', '.') AS REAL) ASC NULLS LAST
+        ORDER BY CAST(NULLIF(REPLACE(TRIM("score_total"), ',', '.'), '') AS REAL) DESC,
+                 CAST(NULLIF(REPLACE(TRIM("%_Alta_p_2x"), ',', '.'), '') AS REAL) ASC NULLS LAST
         LIMIT ?
     """
     rows = conn.execute(query, (snapshot_date, min_score, limit)).fetchall()
@@ -455,7 +455,7 @@ def _fetch_recurring_opportunities(
             SELECT *
             FROM option_snapshots
             WHERE snapshot_date >= ?
-              AND CAST(REPLACE("score_total", ',', '.') AS REAL) >= ?
+              AND CAST(NULLIF(REPLACE(TRIM("score_total"), ',', '.'), '') AS REAL) >= ?
               AND ("trend_flag" = '1' OR "trend_flag" = '')
         ),
         agg AS (
@@ -484,7 +484,7 @@ def _fetch_recurring_opportunities(
         FROM agg
         LEFT JOIN filtered f ON f.ticker = agg.ticker AND f.snapshot_date = agg.last_seen
         ORDER BY agg.hits DESC,
-                 CAST(REPLACE(f.score_total, ',', '.') AS REAL) DESC,
+                 CAST(NULLIF(REPLACE(TRIM(f.score_total), ',', '.'), '') AS REAL) DESC,
                  agg.last_seen DESC
         LIMIT ?
     """

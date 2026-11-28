@@ -77,7 +77,7 @@
         hx-trigger="load"
         hx-swap="innerHTML"
       >
-        <div class="card border-0 shadow-sm">
+        <div id="ranking-loading" class="card border-0 shadow-sm" role="status">
           <div class="card-body py-4">
             <div class="d-flex align-items-center gap-3">
               <div class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></div>
@@ -85,8 +85,24 @@
             </div>
           </div>
         </div>
+        <div id="ranking-error" class="alert alert-danger" role="alert" hidden>
+          Não foi possível carregar o ranking. Recarregue a página para tentar novamente.
+          <button type="button" class="btn btn-outline-danger btn-sm ms-2" onclick="window.location.reload()">Tentar novamente</button>
+        </div>
       </div>
     </div>
+    <script>
+      const rankingDashboard = document.getElementById('ranking-dashboard');
+      function showRankingError(event) {
+        if (event.detail.elt === rankingDashboard) {
+          document.getElementById('ranking-loading').hidden = true;
+          document.getElementById('ranking-error').hidden = false;
+        }
+      }
+      for (const eventName of ['htmx:responseError', 'htmx:sendError', 'htmx:timeout']) {
+        rankingDashboard.addEventListener(eventName, showRankingError);
+      }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
   </body>
 </html>

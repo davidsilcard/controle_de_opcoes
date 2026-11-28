@@ -17,6 +17,12 @@ arquivo quando houver evidência nova ou uma decisão que mude o próximo passo.
 
 ## Pendências com evidência
 
+Em 28/11, o Ranking diário ficou no carregamento após um HTTP 500 em
+`/partial/ranking`. O log da VPS registrou a conversão de texto vazio para
+`REAL`. A consulta somente leitura encontrou 45.407 alvos de duplicação
+ausentes em 61.045 linhas no snapshot de 26/11. A correção trata ausências
+nas consultas diária e recorrente e exibe erro com tentativa de recarregar.
+
 | Prioridade | Próximo passo e critério |
 | --- | --- |
 | Conferência visual de novembro | Cash-Covered Put e Covered Call conferidas na sessão autenticada em 28/11. Em Posições, falta conferir GOAUK13, ITSAK1 e WEGEK537 nas baixas do mês. O controle do navegador foi interrompido ao abrir a aba. A consulta anterior ao banco confirmou as três baixas. [Evidência e próximo passo](auditoria-novembro-2026.md#conferência-das-telas-em-2811) |

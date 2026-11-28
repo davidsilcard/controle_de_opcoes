@@ -1105,6 +1105,11 @@ Importante:
 - `release.ps1` deve ser usado no computador pessoal para impedir que um commit sem CI verde chegue à VPS; ele não usa `docker compose` localmente
 - usamos `bash deploy/scripts/update-vps.sh` em vez de executar o arquivo diretamente para nao depender do bit de execucao preservado apos `git pull` feito a partir de ambientes Windows
 
+Se o Ranking diário exibir um erro de carregamento, use **Tentar novamente**.
+Se persistir, consulte os logs do container `web` para a rota `/partial/ranking`.
+O ranking aceita campos numéricos vazios no snapshot e ordena métricas ausentes
+ao fim do desempate.
+
 Se a VPS estiver com arquivos locais divergentes, o script deve parar. Consulte primeiro:
 
 ```bash
