@@ -1064,7 +1064,7 @@ def sync_position_closure_effects(
                 buyback_fees=float(pos.get("buyback_fees") or 0.0),
                 conn=db,
             )
-        if infer_option_type(ticker) in {"CALL", "PUT"} and side == "long":
+        if infer_option_type(ticker) in {"CALL", "PUT"} and side == "long" and not pos.get("option_sale_note_ref"):
             sync_long_option_entry_buy(
                 position_id=int(position_id),
                 ticker=ticker,

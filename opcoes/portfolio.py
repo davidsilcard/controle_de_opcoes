@@ -231,6 +231,10 @@ def _ensure_position_columns(conn: _DbConn) -> None:
         "shared_fee_pending": "INTEGER DEFAULT 0",
         "shared_fee_note_ref": "TEXT",
         "buyback_fees": "DOUBLE PRECISION NOT NULL DEFAULT 0",
+        "option_sale_qty": "INTEGER",
+        "option_sale_fees": "DOUBLE PRECISION",
+        "option_sale_settlement_date": "TEXT",
+        "option_sale_note_ref": "TEXT",
         "voided_at": "TIMESTAMPTZ",
         "voided_by": "TEXT",
         "void_reason": "TEXT",
@@ -533,6 +537,26 @@ def close_position(
         db.close()
 
 
+def record_option_sale(
+    *, position_id: int, date: str, price: float, quantity: int, fees: float,
+    settlement_date: str, note_ref: str, adjustment_date: str | None, conn: Any,
+) -> None:
+    db, _ = _resolve_conn(conn, ensure_schema=True)
+    close_position(
+        position_id=position_id, exit_date=date, exit_price=price,
+        exit_reason="Venda para encerrar", conn=db,
+    )
+    db.execute(
+        """
+        UPDATE positions
+        SET option_sale_qty = ?, option_sale_fees = ?, option_sale_settlement_date = ?,
+            option_sale_note_ref = ?, contract_adjustment_date = COALESCE(?, contract_adjustment_date)
+        WHERE id = ?
+        """,
+        (quantity, fees, settlement_date, note_ref, adjustment_date, position_id),
+    )
+
+
 def update_position(
     *,
     position_id: int,
@@ -692,10 +716,19 @@ def update_position(
 
     params.append(int(position_id))
     db, owns_conn = _resolve_conn(conn, ensure_schema=True)
-    cur = db.execute(f"UPDATE positions SET {', '.join(fields)} WHERE id = ?", params)
+    cur = db.execute(
+        f"UPDATE positions SET {', '.join(fields)} WHERE id = ? AND option_sale_note_ref IS NULL",
+        params,
+    )
     if cur.rowcount == 0:
+        documented_sale = db.execute(
+            "SELECT 1 FROM positions WHERE id = ? AND option_sale_note_ref IS NOT NULL",
+            (int(position_id),),
+        ).fetchone()
         if owns_conn:
             db.close()
+        if documented_sale:
+            raise ValueError("A posição foi encerrada por nota. A correção deve incluir a venda e o caixa.")
         raise ValueError(f"Posição {position_id} não encontrada.")
     if owns_conn:
         db.commit()
@@ -1008,7 +1041,12 @@ def summarize_realized_positions(
         except ValueError:
             continue
         gross_value = round(float(realized_pl), 2)
-        fees_value = round(float(pos.get("fees") or 0.0) + float(pos.get("buyback_fees") or 0.0), 2)
+        fees_value = round(
+            float(pos.get("fees") or 0.0)
+            + float(pos.get("buyback_fees") or 0.0)
+            + float(pos.get("option_sale_fees") or 0.0),
+            2,
+        )
         net_value = round(
             float(
                 pos.get("pl") if pos.get("pl") is not None else gross_value - fees_value
@@ -1023,9 +1061,11 @@ def summarize_realized_positions(
                 "trade_type": pos.get("trade_type"),
                 "strategy_tag": pos.get("strategy_tag"),
                 "side": pos.get("side"),
-                "qty": int(pos.get("qty") or 0),
+                "qty": int(pos.get("option_sale_qty") or pos.get("qty") or 0),
                 "exit_date": exit_date,
                 "exit_reason": pos.get("exit_reason"),
+                "option_sale_settlement_date": pos.get("option_sale_settlement_date"),
+                "option_sale_note_ref": pos.get("option_sale_note_ref"),
                 "realized_pl": gross_value,
                 "gross_result": gross_value,
                 "fees": fees_value,
@@ -1177,6 +1217,8 @@ def _row_to_dict(row: Any) -> dict:
     exit_price = (
         parse_decimal(row["exit_price"]) if "exit_price" in row.keys() else None
     )
+    option_sale_qty = row.get("option_sale_qty")
+    option_sale_fees = float(row.get("option_sale_fees") or 0.0)
 
     is_sim_raw = 0
     if "is_simulated" in row.keys():
@@ -1211,6 +1253,8 @@ def _row_to_dict(row: Any) -> dict:
         realized_pl = _calc_pl(partial_price, partial_qty)
     if is_closed and exit_price is not None and open_qty_raw > 0:
         realized_pl = (realized_pl or 0.0) + _calc_pl(exit_price, open_qty_raw)
+        if option_sale_qty is not None:
+            realized_pl += exit_price * (option_sale_qty - open_qty_raw)
 
     pl_open = None
     if not is_closed and last_price is not None and entry_price and open_qty > 0:
@@ -1218,7 +1262,9 @@ def _row_to_dict(row: Any) -> dict:
 
     pl = None
     if realized_pl is not None or pl_open is not None:
-        pl = (realized_pl or 0.0) + (pl_open or 0.0) - fees - (buyback_fees if is_closed else 0.0)
+        pl = (realized_pl or 0.0) + (pl_open or 0.0) - fees
+        if is_closed:
+            pl -= buyback_fees + option_sale_fees
 
     pl_pct = None
     if pl is not None and entry_price and qty > 0:
@@ -1274,6 +1320,10 @@ def _row_to_dict(row: Any) -> dict:
         "side": side,
         "exit_date": row["exit_date"] if "exit_date" in row.keys() else None,
         "exit_price": exit_price,
+        "option_sale_qty": option_sale_qty,
+        "option_sale_fees": option_sale_fees,
+        "option_sale_settlement_date": row.get("option_sale_settlement_date"),
+        "option_sale_note_ref": row.get("option_sale_note_ref"),
         "notes": row["notes"] or "",
         "last_snapshot_date": row["last_snapshot_date"],
         "last_price": last_price,

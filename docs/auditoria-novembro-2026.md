@@ -93,12 +93,12 @@ e [regras de exercício da B3](https://b3.com.br/pt_br/produtos-e-servicos/negoc
 - Baixadas por expiração na interface as CALLs BBASK266 (#78), CMIGK130 (#79) e KLBNK196 (#83), com data de 19/11. A conclusão decorre das cotações e das notas auditadas. O PostgreSQL confirmou as três baixas e R$ 4.663,75 de resultado após despesas individuais registradas, antes das despesas compartilhadas. A interface confirmou a liberação de 5.900 ações e units. Os prêmios já constavam em outubro.
 - Cadastrada pela interface a venda de BBASW160 (#84) em 03/11, nota BTG 35593069. O PostgreSQL confirmou R$ 309,60 de prêmio após despesas e R$ 46,44 de provisão. A liquidação de 04/11 ficou no histórico da posição.
 - A nota BTG 36040911 confirma 5.100 BBDC4 a R$ 18,20 e 1.000 BBAS3 a R$ 15,54, em 19/11 com liquidação em 24/11. O strike de abertura de BBDCW189 é R$ 18,22. O débito líquido de R$ 108.512,40 contém R$ 152,40 em despesas compartilhadas.
+- Os dois exercícios foram registrados pelo fluxo de nota compartilhada do release `064dc8e`, recibo 28. O PostgreSQL confirmou os débitos de R$ 92.820,00 e R$ 15.540,00 e a despesa de R$ 152,40 uma única vez no lançamento 174. Estoque após o exercício: 5.100 BBDC4 e 3.300 BBAS3. Ambos os preços médios operacionais ficaram em revisão.
 
 ## Próxima execução
 
-1. Registrar os exercícios das duas PUTs com a despesa única da nota. Verificar as datas de exercício e liquidação, as compras de ações e o colateral.
-2. Planejar a baixa de opção comprada. O fluxo atual em [`finance.py`](../opcoes/finance.py) calcula `REALIZED`, mas não cria `SELL` da opção comprada e pode alterar o tratamento da taxa de aquisição. A baixa deve preservar o `BUY` original e gravar o crédito líquido da venda e o resultado, uma vez e na mesma transação, com teste de rollback. Evitar crédito avulso como substituto.
-3. Aplicar somente fatos conciliados. Conferir estados, recibos ou revisões, lançamentos no caixa, reservas e apuração. A apuração fiscal de novembro permanece aberta.
+1. Aplicar e verificar as notas de venda de GOAUK13, ITSAK1 e WEGEK537 após aprovação do CI do fluxo que preserva o `BUY`, grava o `SELL` e calcula o resultado na mesma transação.
+2. Manter a apuração fiscal de novembro aberta. A aplicação ainda trata os prêmios das PUTs exercidas como resultado da baixa. Comparar a apuração com o custo fiscal das ações recebidas, que deve considerar o prêmio quando não há venda à vista no exercício. Revisar as despesas das notas e a completude das demais operações. [IN RFB nº 1.585, art. 60](https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=67494)
 
 Identificação das fontes por SHA-256, sem anexar PDFs ou dados cadastrais:
 

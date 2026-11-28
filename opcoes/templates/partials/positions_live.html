@@ -286,7 +286,12 @@
                     <td>{{ pos.ticker }}</td>
                     <td>{{ pos.underlying }}</td>
                     <td>{{ pos.strategy_tag or '-' }}</td>
-                    <td>{{ pos.exit_reason or '-' }}</td>
+                    <td>
+                      {{ pos.exit_reason or '-' }}
+                      {% if pos.option_sale_note_ref %}
+                        <div class="small text-muted">{{ pos.option_sale_note_ref }} · Liquidação {{ pos.option_sale_settlement_date }}</div>
+                      {% endif %}
+                    </td>
                     <td class="text-end">{{ pos.qty }}</td>
                     <td class="text-end {% if pos.gross_result > 0 %}text-success{% elif pos.gross_result < 0 %}text-danger{% endif %}">
                       {{ "%.2f"|format(pos.gross_result) }}

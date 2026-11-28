@@ -16,7 +16,7 @@ from .portfolio import get_position
 from .utils import infer_option_type
 
 
-def _money(value: str) -> Decimal:
+def parse_note_money(value: str) -> Decimal:
     try:
         number = Decimal(value.replace(",", "."))
         if number.is_finite() and number >= 0 and number == number.quantize(Decimal("0.01")):
@@ -37,7 +37,7 @@ class PutExerciseLeg:
     def parse(cls, raw: str) -> "PutExerciseLeg":
         try:
             position_id, ticker, quantity, strike = raw.split(":")
-            leg = cls(int(position_id), ticker.strip().upper(), int(quantity), _money(strike))
+            leg = cls(int(position_id), ticker.strip().upper(), int(quantity), parse_note_money(strike))
         except ValueError as exc:
             raise ValueError("Use ID:TICKER:QUANTIDADE:STRIKE para cada exercício.") from exc
         if leg.position_id < 1 or leg.quantity < 1 or leg.strike <= 0 or infer_option_type(leg.ticker) != "PUT":
@@ -56,8 +56,8 @@ def register_put_assignment_note(
         raise ValueError("Informe a corretora e o número da nota.")
     exercise = date.fromisoformat(exercise_date)
     settlement = date.fromisoformat(settlement_date)
-    expenses = _money(shared_fees)
-    debit = _money(net_debit)
+    expenses = parse_note_money(shared_fees)
+    debit = parse_note_money(net_debit)
     legs = sorted(legs, key=lambda leg: leg.position_id)
     position_ids = {leg.position_id for leg in legs}
     if len(legs) < 2 or len(position_ids) != len(legs) or settlement < exercise:

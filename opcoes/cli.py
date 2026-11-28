@@ -31,6 +31,7 @@ from .db_optimize import optimize_postgres_schema
 from .change_history import install_change_history
 from .operation_receipts import install_operation_receipts
 from .flows import FlowError
+from .option_sale_note import register_option_sale
 from .put_assignment_note import PutExerciseLeg, register_put_assignment_note
 from . import finance
 from .fundamentus import (
@@ -955,6 +956,18 @@ def parse_args() -> argparse.Namespace:
     put_note.add_argument("--shared-fees", required=True)
     put_note.add_argument("--net-debit", required=True)
     put_note.add_argument("--apply", action="store_true")
+    option_sale = repairs.add_parser("option-sale-note", help="Concilia a venda integral de opção comprada.")
+    option_sale.add_argument("--position-id", type=int, required=True)
+    option_sale.add_argument("--ticker", required=True)
+    option_sale.add_argument("--quantity", type=int, required=True)
+    option_sale.add_argument("--price", required=True)
+    option_sale.add_argument("--fees", required=True)
+    option_sale.add_argument("--trade-date", required=True)
+    option_sale.add_argument("--settlement-date", required=True)
+    option_sale.add_argument("--note-ref", required=True)
+    option_sale.add_argument("--net-credit", required=True)
+    option_sale.add_argument("--adjustment-date")
+    option_sale.add_argument("--apply", action="store_true")
     call_fee_repair = repairs.add_parser(
         "covered-call-exercise-fee",
         help="Simula ou corrige taxa de venda ausente em CALL exercida.",
@@ -1843,6 +1856,17 @@ def main() -> None:
                 )
             except (ValueError, FlowError) as exc:
                 raise SystemExit(f"Nota não registrada: {exc}") from exc
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.subcmd == "option-sale-note":
+            try:
+                result = register_option_sale(
+                    position_id=args.position_id, ticker=args.ticker, quantity=args.quantity,
+                    price=args.price, fees=args.fees, trade_date=args.trade_date,
+                    settlement_date=args.settlement_date, note_ref=args.note_ref, net_credit=args.net_credit,
+                    adjustment_date=args.adjustment_date, apply=args.apply,
+                )
+            except ValueError as exc:
+                raise SystemExit(f"Venda não registrada: {exc}") from exc
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.subcmd == "cash-put-exercise":
             try:

@@ -104,12 +104,17 @@ def build_position_tax_events(position: Mapping[str, object]) -> list[TaxEvent]:
 
     if status == "closed" and open_qty > 0 and exit_price is not None and exit_date:
         amount = (direction * (float(exit_price) - entry_price) * open_qty) - fees - buyback_fees
+        sale_qty = position.get("option_sale_qty")
+        event_qty = open_qty
+        if sale_qty is not None:
+            event_qty = int(sale_qty)
+            amount += float(exit_price) * (event_qty - open_qty) - float(position.get("option_sale_fees") or 0)
         events.append(
             TaxEvent(
                 date=exit_date,
                 period=exit_date[:7],
                 trade_type=trade_type,
-                qty=int(open_qty),
+                qty=event_qty,
                 amount=round(float(amount), 2),
                 irrf=round(float(irrf), 2),
                 phase="close",

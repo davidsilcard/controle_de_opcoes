@@ -3333,6 +3333,10 @@ def create_app() -> Flask:
         persisted_pos = get_position(position_id, conn=conn, for_update=True)
         if not persisted_pos:
             return redirect(_safe_next_url(form.get("next")) or url_for("positions"))
+        if persisted_pos.get("option_sale_note_ref"):
+            return redirect(url_for("positions", position_error=(
+                "A posição foi encerrada por nota. A correção deve incluir a venda e o caixa."
+            )))
         status = (form.get("status") or "").strip() or None
         ticker = (form.get("ticker") or "").strip()
         side_raw = form.get("side") or None
