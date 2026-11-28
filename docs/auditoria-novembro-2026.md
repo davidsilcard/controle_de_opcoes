@@ -25,7 +25,7 @@ efetiva precisará de conciliação com o extrato. As notas cobrem negócios at�
 
 | Posição | Registro encontrado | Tratamento |
 | --- | --- | --- |
-| BBASW160 | Ausente | Venda documentada. Confirmar o destino da operação antes de criar uma posição retroativa com colateral. A nota mostra prazo 11/26. A [B3 identifica a série como PUT](https://arquivos.b3.com.br/bdi/download/bdi/2026-11-12/BDI_03-4_20261112.pdf) e o [calendário oficial](https://www.b3.com.br/main.jsp?lumPageId=8A6882694E91F2D4014E92D6BA5C158F) indica vencimento mensal em 19/11. Conferir strike na data de referência e evidência de eventual exercício. |
+| BBASW160 | Ausente | Venda documentada. Snapshots da VPS de 03/11 e 04/11 confirmam strike de R$ 15,54 e vencimento em 19/11. A [B3 identifica a série como PUT](https://arquivos.b3.com.br/bdi/download/bdi/2026-11-12/BDI_03-4_20261112.pdf). Confirmar a destinação na conta antes de gravar a venda e a baixa. |
 | #7 GOAUK13 | Aberta, comprada, 100 a R$ 0,69 | A nota vende 133. Reconciliar a diferença de 33 e o custo pelo documento de ajuste ou compra adicional. |
 | #9 ITSAK1 | Aberta, comprada, 100 a R$ 0,64 e R$ 0,07 de taxas | A nota vende 102. Reconciliar a diferença de 2 e o custo pelo documento de ajuste ou compra adicional. |
 | #4 WEGEK537 | Aberta, comprada, 100 a R$ 2,50, débito de R$ 250,00 no ledger | A nota é compatível com baixa total. A venda líquida de R$ 74,91 implica perda de R$ 175,09 com o custo de entrada cadastrado. A baixa depende de um fluxo que grave o crédito da venda e preserve as despesas. |
@@ -40,18 +40,39 @@ vencimento em 2027. Preserve-as abertas na ausência de prova de saída.
 [ITUBE542 na B3](https://arquivos.b3.com.br/bdi/download/bdi/2025-09-25/BDI_03-2_20250925.pdf)
 e [KLBNK171 na B3](https://bvmf.bmfbovespa.com.br/cias-listadas/Titulos-Negociaveis/DetalheTitulosNegociaveis.aspx?cb=KLBN&idioma=pt-BR&or=res&tip=I).
 
-As diferenças de GOAUK13 e ITSAK1 são compatíveis com bonificações de dezembro
-de 2025, posteriores aos cadastros das compras. A B3 documenta a proporção
-de 0,3333 ação por ação de GOAU4, e a Itaúsa documenta 2 novas ações por 100.
-Essa correspondência é uma hipótese de ajuste das duas posições de opções.
-Confirme a quantidade e o custo remanescente pelo demonstrativo da corretora
-ou pelo histórico da posição antes de alterar o cadastro.
+O usuário confirmou que as quantidades de GOAUK13 e ITSAK1 mudaram por
+ajuste e informou que não tem notas do ajuste. As quantidades executadas
+estão nas notas da Clear e são compatíveis com bonificações de dezembro de
+2025. A B3 documenta a proporção de 0,3333 ação por ação de GOAU4, e a Itaúsa
+documenta 2 novas ações por 100. Preserve o custo de aquisição registrado e
+trate separadamente eventuais frações ou créditos amparados por extrato.
 [GOAU4 na B3](https://www.b3.com.br/data/files/7F/F4/83/CB/DA85C91068F985C9AC094EA8/Edital%20-%20Leilao%2018.02%20_085_%20-%20%20Bonificacao.pdf)
 e [bonificação da Itaúsa](https://ri.itausa.com.br/informacoes-financeiras/remuneracao-aos-acionistas/).
 
+## Vencimento de 19/11
+
+Comparação dos fechamentos oficiais com os strikes de referência. Nas CALLs,
+o fechamento abaixo do strike indica expiração sem exercício automático. Nas
+PUTs, a mesma relação indica exercício esperado se ainda estavam abertas.
+[Boletim da B3](https://arquivos.b3.com.br/bdi/download/bdi/2026-11-19/BDI_00_20261119.pdf)
+e [regras de exercício da B3](https://b3.com.br/pt_br/produtos-e-servicos/negociacao/renda-variavel/opcoes-sobre-acoes.htm).
+
+| Série | Tipo | Fechamento do ativo | Strike de referência | Leitura do vencimento |
+| --- | --- | ---: | ---: | --- |
+| BBASK266 | CALL | BBAS3 R$ 14,30 | R$ 26,54 | Fora do dinheiro |
+| CMIGK130 | CALL | CMIG4 R$ 10,94 | R$ 12,80 | Fora do dinheiro |
+| KLBNK196 | CALL | KLBN11 R$ 16,94 | R$ 19,63 | Fora do dinheiro |
+| BBASW160 | PUT | BBAS3 R$ 14,30 | R$ 15,54 | Dentro do dinheiro |
+| BBDCW189 | PUT | BBDC4 R$ 13,83 | R$ 18,22 | Dentro do dinheiro |
+
+A cotação dá a leitura do vencimento. Para a baixa na conta, confirme se
+as CALLs permaneceram abertas até 19/11 e se as PUTs geraram compra das
+ações ou foram recompradas. Se houve exercício, a nota ou o extrato permite
+validar quantidade, valor e despesas individualizadas antes da gravação.
+
 ## Próxima execução
 
-1. Confirmar o desfecho das cinco opções vendidas acima e a origem das quantidades adicionais nas duas vendas da Clear.
+1. Confirmar o desfecho das cinco opções vendidas acima. A origem das quantidades ajustadas já foi declarada pelo usuário.
 2. Planejar a baixa de opção comprada. O fluxo atual em [`finance.py`](../opcoes/finance.py) calcula `REALIZED`, mas não cria `SELL` da opção comprada e pode alterar o tratamento da taxa de aquisição. A baixa deve preservar o `BUY` original e gravar o crédito líquido da venda e o resultado, uma vez e na mesma transação, com teste de rollback. Evitar crédito avulso como substituto.
 3. Aplicar somente fatos conciliados. Conferir estados, recibos ou revisões, lançamentos no caixa, reservas e apuração. A apuração fiscal de novembro permanece aberta.
 
