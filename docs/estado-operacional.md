@@ -8,7 +8,7 @@ arquivo quando houver evidência nova ou uma decisão que mude o próximo passo.
 | Área | Evidência |
 | --- | --- |
 | Repositório | Use `main` e confira checkout e referência remota na retomada. A entrega das baixas de novembro está registrada em `15aa9fb`, após o release `fa4eff4`. |
-| VPS | Releases de `064dc8e` e `fa4eff4` concluídos em 28/11 após aprovação do CI PostgreSQL. Na retomada de 28/11, o SSH confirmou checkout `fa4eff4`, `/login` local com HTTP 200 e `/health` local da Edge com `status: ok`. |
+| VPS | Release `4251618` concluído em 28/11 pelo fluxo oficial após aprovação do CI PostgreSQL. O script confirmou o SHA, `/login` local e `/health` da Edge. |
 | PostgreSQL | Pelo alias `hostinger-opcoes`, o `db check` no container web confirmou conexão TCP e execução de `SELECT 1` com o acesso da aplicação. |
 | Coleta da VPS | Em 24/11, a coleta concluiu às 04h24 e exportou o CSV e o snapshot Fundamentus com 280 linhas, 32 aprovadas no filtro. É a última execução conferida neste registro. Para avaliar atualidade, consulte o timer, o journal e a data do snapshot persistido na VPS. |
 | Dados financeiros | A [auditoria cruzada de 28/11](auditoria-cruzada-planilha-2026-11-28.md) confirmou 11 notas e 14 negócios. Em produção, a venda de BBASW160 registrou R$ 309,60 de prêmio após despesas e R$ 46,44 de provisão. Os dois exercícios da nota 36040911 foram aplicados e conferidos. A base registra o débito líquido de R$ 108.512,40 e a entrada de 5.100 BBDC4 e 1.000 BBAS3. |
@@ -25,8 +25,12 @@ nas consultas diária e recorrente e exibe erro com tentativa de recarregar.
 Após o release `de2ea67`, a consulta diária devolveu resultados e a contagem
 de datas para a janela de 200 dias excedeu 40 segundos. A consulta revisada
 usa o índice existente para encontrar as datas distintas e busca os dados
-completos só das séries selecionadas. A prévia somente leitura encontrou 126
-datas e retornou as 15 séries solicitadas em cerca de 12 segundos.
+completos só das séries selecionadas. Antes do release `4251618`, a versão
+final consultou as 126 datas e devolveu as 15 séries solicitadas em 3,56
+segundos na medição somente leitura. Depois do release, a sessão autenticada
+no Chrome carregou o snapshot de 26/11, a recorrência de 200 dias e as seções
+de posições abertas com o filtro BOVA. O incidente do Ranking diário está
+encerrado. A próxima conferência de novembro está na tabela abaixo.
 
 | Prioridade | Próximo passo e critério |
 | --- | --- |
