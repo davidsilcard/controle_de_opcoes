@@ -140,7 +140,8 @@ def test_performance_separates_shared_fee_and_preserves_confirmed_contract_field
     html = client.get("/performance?mode=real").get_data(as_text=True)
     assert "Pendências de cadastro por posição" in html
     assert "Custos compartilhados sem rateio" in html
-    assert f"/performance/contract/{shared_id}" not in html
+    assert f'action="/performance/contract/{shared_id}"' not in html
+    assert f'action="/performance/contract/{shared_id}/review"' in html
     assert f"/performance/contract/{partial_id}" in html
     assert 'placeholder="Strike"' in html
     assert 'name="contract_expiry"' not in html
