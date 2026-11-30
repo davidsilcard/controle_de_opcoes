@@ -123,8 +123,8 @@
             {% if auth_enabled and current_username %}
               Você está vendo apenas os dados do usuário <strong>{{ current_username }}</strong>.
             {% endif %}
-            Aqui o <strong>resultado fiscal</strong> é mostrado líquido de taxas, no mesmo critério do <strong>Resultado mês</strong> da DARF.
-            Ao dar baixa, o resultado fiscal também passa a alimentar a <strong>Auditoria</strong> e a <strong>DARF</strong>.
+            O total soma as baixas das estratégias selecionadas, após taxas individuais. Consulte a aba DARF para a apuração mensal.
+            Modo: {{ 'Simulado' if filter_is_simulated == '1' else 'Real' if filter_is_simulated == '0' else 'Real e Simulado' }}.
           </p>
         </div>
         <form class="row g-2 align-items-end" method="get" action="/positions">
@@ -161,7 +161,7 @@
       <div class="row g-3 mb-3">
         <div class="col-md-3">
           <div class="border rounded p-3 bg-light h-100">
-            <div class="small text-muted">Resultado fiscal do período</div>
+            <div class="small text-muted">Resultado das baixas após taxas individuais</div>
             <div class="fs-4 fw-semibold {% if realized_summary.period_totals.total_net > 0 %}text-success{% elif realized_summary.period_totals.total_net < 0 %}text-danger{% endif %}">
               R$ {{ "%.2f"|format(realized_summary.period_totals.total_net) }}
             </div>
@@ -202,7 +202,7 @@
                   <th class="text-end">Encerradas</th>
                   <th class="text-end">Bruto</th>
                   <th class="text-end text-danger">Taxas</th>
-                  <th class="text-end">Fiscal</th>
+                  <th class="text-end">Após taxas</th>
                 </tr>
               </thead>
               <tbody>
@@ -232,7 +232,7 @@
                   <th class="text-end">Encerradas</th>
                   <th class="text-end">Bruto</th>
                   <th class="text-end text-danger">Taxas</th>
-                  <th class="text-end">Fiscal</th>
+                  <th class="text-end">Após taxas</th>
                 </tr>
               </thead>
               <tbody>
@@ -275,7 +275,7 @@
                 <th class="text-end">Qtd</th>
                 <th class="text-end">Bruto</th>
                 <th class="text-end">Taxas</th>
-                <th class="text-end">Fiscal</th>
+                <th class="text-end">Após taxas</th>
               </tr>
             </thead>
             <tbody>

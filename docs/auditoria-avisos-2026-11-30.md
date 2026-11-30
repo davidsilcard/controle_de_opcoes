@@ -56,3 +56,15 @@ A apuração fiscal de novembro pode avançar em paralelo com as etapas de leitu
 3. No computador local, executar `.\deploy\scripts\release.ps1`. O script chama a VPS pelo fluxo oficial. Registrar o SHA e a saúde da Web e da Edge. [Procedimento de release](../README.md#publicação-a-partir-do-computador-pessoal).
 4. Pela VPS, verificar a conexão com `ssh hostinger-opcoes 'cd /home/david/apps/controle_de_opcoes && bash deploy/scripts/opcoes-compose-vps.sh exec -T web /app/.venv/bin/python -m opcoes.cli db check'`. Reexecutar a comparação somente leitura com os IDs da etapa 0. Na sessão autenticada, conferir Posições, Auditoria e Desempenho nos dois modos. Registrar evidência e resultado de cada item de aceite no estado operacional.
 5. Se houver regressão, suspender a próxima entrega, registrar a evidência e avaliar o retorno do código pela `main` e pelo release oficial. Para as etapas com migração, ter reversão testada e plano de preservação das operações registradas após o backup antes de aplicar a mudança.
+
+### Referência capturada antes da primeira publicação
+
+Em 30/11, a VPS estava no SHA `4251618`, com `/login` em HTTP 200 e PostgreSQL acessível. Consulta somente leitura no modo real, esquema `admin`:
+
+| Posição | Compra | Venda | Resultado |
+| --- | --- | --- | --- |
+| #4 WEGEK537 | #70 · −R$ 250,00 · 19/11/2025 | #179 · R$ 74,91 · 18/11/2026 | #180 · −R$ 175,09 · 17/11/2026 |
+| #7 GOAUK13 | #72 · −R$ 69,00 · 19/11/2025 | #175 · R$ 199,25 · 04/11/2026 | #176 · R$ 130,25 · 03/11/2026 |
+| #9 ITSAK1 | #71 · −R$ 64,07 · 25/11/2025 | #177 · R$ 71,33 · 16/11/2026 | #178 · R$ 7,26 · 13/11/2026 |
+
+O comparativo usa também os oito registros auditados, os 30 lançamentos relacionados, 13 registros de estoque e dois ciclos Wheel. No modo simulado, a consulta não encontrou posições. Os hashes do recorte lido serão comparados após a publicação para verificar a preservação dos registros.

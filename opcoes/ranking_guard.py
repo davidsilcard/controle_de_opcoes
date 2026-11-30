@@ -4,7 +4,7 @@ import datetime as dt
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from . import finance
+from . import finance, option_sale_reconciliation
 from .utils import infer_option_type
 
 
@@ -81,6 +81,7 @@ def audit_ranking_positions(
     positions: Sequence[Mapping[str, Any]],
     *,
     ledger_sums: Mapping[int, Mapping[str, float]],
+    option_sale_movements: Mapping[int, Sequence[Mapping[str, Any]]] | None = None,
 ) -> list[RankingAuditIssue]:
     issues: list[RankingAuditIssue] = []
     for pos in positions:
@@ -107,6 +108,13 @@ def audit_ranking_positions(
 
         if infer_option_type(ticker) in {"CALL", "PUT"} and _norm_lower(pos.get("side")) == "long":
             sums = ledger_sums.get(pid, {})
+            expected_movements = option_sale_reconciliation.expected_movements(pos)
+            if expected_movements:
+                movements = None if option_sale_movements is None else option_sale_movements.get(pid, ())
+                movement_issues = option_sale_reconciliation.compare_movements(pos, expected_movements, sums, movements)
+                for kind, message in movement_issues.items():
+                    add(f"OPCAO_COMPRADA_{kind}_DIVERGENTE", message)
+                continue
             expected_buy = round(
                 finance.calculate_option_purchase(
                     entry_price=float(pos.get("entry_price") or 0.0),

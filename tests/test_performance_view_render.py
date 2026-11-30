@@ -1,7 +1,13 @@
 from __future__ import annotations
 
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect
+
 from opcoes.finance import TransactionType
 from opcoes.web import create_app
+from opcoes.wheel_cycles import build_wheel_cycle_metrics
 
 
 def _option(
@@ -33,6 +39,48 @@ def _option(
         "shared_fee_note_ref": shared_fee_note_ref,
         "is_simulated": False,
     }
+
+
+def test_performance_browser_shows_scoped_coverage_and_empty_mode(browser, monkeypatch):
+    position = _option(66, "CMIGT111", strategy="cash_put", strike=10.96,
+                       expiry="2026-08-21", capital=23016)
+    position.update(trade_date="2026-07-21", exit_date="2026-08-20", exit_reason="Exercício",
+                    underlying="CMIG4", performance_source_ref="Nota BTG 33861523")
+    sums = {66: {"PREMIUM": 335.56, "REALIZED": 335.56, "DARF": -50.33}}
+    cycle = build_wheel_cycle_metrics(
+        {"id": 2, "underlying": "CMIG4", "status": "open", "opened_at": "2026-07-21"},
+        [{"position_id": 66, "leg_type": "put_origin", "quantity": 100}],
+        positions_by_id={66: position}, ledger_sums=sums,
+    )
+    monkeypatch.setattr("opcoes.web.list_positions", lambda **_: [position])
+    monkeypatch.setattr("opcoes.web.finance.get_ledger_sums_by_position", lambda **_: sums)
+    monkeypatch.setattr("opcoes.web.list_wheel_cycles", lambda *, is_simulated: [] if is_simulated else [cycle])
+    app = create_app()
+    app.testing = True
+    client = app.test_client()
+    real_html = client.get("/performance").get_data(as_text=True)
+    assert "1 de 1 encerradas com contrato" in real_html
+    simulated_html = client.get("/performance?mode=simulated").get_data(as_text=True)
+    css = Path(__file__).parent / "assets" / "bootstrap-5.3.3.min.css"
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    try:
+        page.route("**/bootstrap.min.css", lambda route: route.fulfill(path=css, content_type="text/css"))
+        page.route("http://opcoes.test/**", lambda route: route.fulfill(
+            body=simulated_html if urlsplit(route.request.url).query == "mode=simulated" else real_html,
+            content_type="text/html; charset=utf-8",
+        ))
+        page.goto("http://opcoes.test/performance")
+        expect(page.get_by_text("1 de 1 encerradas com contrato", exact=False)).to_be_visible()
+        expect(page.get_by_text("1 de 1 pernas com referência", exact=False)).to_be_visible()
+        expect(page.get_by_text("Da abertura ao último evento", exact=True)).to_be_visible()
+        page.set_viewport_size({"width": 390, "height": 844})
+        expect(page.get_by_role("heading", name="Ciclo Wheel")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.get_by_role("button", name="Simulado", exact=True).click()
+        expect(page.get_by_text("Sem operações encerradas", exact=True)).to_be_visible()
+        expect(page.get_by_text("100.00%", exact=True)).to_have_count(0)
+    finally:
+        page.close()
 
 
 def test_performance_view_groups_action_queues_by_position(monkeypatch) -> None:
@@ -107,7 +155,7 @@ def test_performance_view_groups_action_queues_by_position(monkeypatch) -> None:
     assert "Garantias históricas a declarar" not in html
     assert "Custos compartilhados sem rateio — informativo (1 referências)" in html
     assert "não verifica a contabilização da despesa no caixa" in html
-    assert "Completude cadastral do histórico" in html
+    assert "Cadastro das operações de PUT e CALL" in html
     assert "não representam o lucro líquido final" in html
     assert "Cálculo conhecido" in html
     assert "Declaração manual" in html

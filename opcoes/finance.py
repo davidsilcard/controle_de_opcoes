@@ -579,6 +579,34 @@ def get_ledger_sums_by_position(
             db.close()
 
 
+def get_option_sale_movements(position_ids: list[int]) -> dict[int, list[dict[str, Any]]]:
+    """Lê os movimentos ativos por ID, preservando as datas e a multiplicidade."""
+    movements: dict[int, list[dict[str, Any]]] = {}
+    if not position_ids:
+        return movements
+    db, owns_conn = _resolve_conn(None)
+    try:
+        if not _has_ledger_table(db):
+            return movements
+        rows = db.execute(
+            """
+            SELECT l.id, l.position_id, l.type, l.date, l.amount, l.is_simulated
+            FROM ledger l
+            WHERE l.position_id = ANY(?) AND l.type IN ('BUY', 'SELL', 'REALIZED')
+              AND l.reversal_of_id IS NULL
+              AND NOT EXISTS (SELECT 1 FROM ledger r WHERE r.reversal_of_id = l.id)
+            ORDER BY l.id
+            """,
+            (position_ids,),
+        ).fetchall()
+        for row in rows:
+            movements.setdefault(int(row["position_id"]), []).append(dict(row))
+        return movements
+    finally:
+        if owns_conn:
+            db.close()
+
+
 def recalc_position_premium_and_darf(
     *,
     position_id: int,

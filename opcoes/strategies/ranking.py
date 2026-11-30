@@ -7,6 +7,7 @@ from ..report import ReportData, generate_report
 from ..perf import timed_stage
 from ..portfolio import list_positions
 from ..ranking_guard import audit_ranking_positions
+from ..option_sale_reconciliation import load_movements as load_option_sale_movements
 from ..utils import infer_option_type, parse_ptbr_number
 from ..settings import (
     get_ranking_view_settings,
@@ -527,6 +528,7 @@ def get_ranking_context(args: Mapping[str, Any]) -> Dict[str, Any]:
         ctx["ranking_audit_issues"] = audit_ranking_positions(
             audit_positions,
             ledger_sums=ledger_sums,
+            option_sale_movements=load_option_sale_movements(audit_positions),
         )
         ctx["ranking_options_pnl"] = build_ranking_options_pnl_summary(
             audit_positions,

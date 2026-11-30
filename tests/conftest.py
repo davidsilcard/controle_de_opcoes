@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import uuid
 from pathlib import Path
@@ -7,6 +8,24 @@ from pathlib import Path
 import pytest
 
 from opcoes.db_health import resolve_postgres_target
+
+
+@pytest.fixture(scope="module")
+def browser():
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        executable = Path(playwright.chromium.executable_path)
+        installed_chrome = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
+        if not executable.exists() and installed_chrome.exists():
+            executable = installed_chrome
+        if not executable.exists():
+            if os.getenv("OPCOES_REQUIRE_BROWSER_TESTS") == "1":
+                pytest.fail("Chromium obrigatório para os testes de UI no CI")
+            pytest.skip("Instale Chromium: uv run playwright install chromium")
+        instance = playwright.chromium.launch(headless=True, executable_path=str(executable))
+        yield instance
+        instance.close()
 
 
 @pytest.fixture(autouse=True)

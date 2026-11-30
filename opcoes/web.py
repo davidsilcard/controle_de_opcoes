@@ -97,6 +97,7 @@ from .covered_call_guard import (
     validate_covered_call_input,
 )
 from .ranking_guard import RankingValidationError, validate_ranking_option_input
+from .option_sale_reconciliation import load_movements as load_option_sale_movements
 from .positions_guard import audit_positions_page
 from .strategy_contracts import (
     StrategyContractError,
@@ -512,6 +513,7 @@ def _build_positions_page_context(
         positions_audit_issues = audit_positions_page(
             audit_positions,
             ledger_sums=ledger_sums,
+            option_sale_movements=load_option_sale_movements(audit_positions),
             holding_snapshots=audit_holding_snapshots,
             holding_events=audit_holding_events,
         )
@@ -2483,9 +2485,11 @@ def create_app() -> Flask:
             ],
             is_simulated=is_simulated,
         )
+        option_sale_movements = load_option_sale_movements(positions_all)
         audit_context = build_audit_reconciliation(
             positions_all,
             ledger_sums=ledger_sums,
+            option_sale_movements=option_sale_movements,
             include_closed=include_closed,
             holding_events=holding_events,
         )
@@ -2494,6 +2498,7 @@ def create_app() -> Flask:
             position_issues=audit_positions_page(
                 positions_all,
                 ledger_sums=ledger_sums,
+                option_sale_movements=option_sale_movements,
                 holding_snapshots=holding_snapshots,
                 holding_events=holding_events,
             ),

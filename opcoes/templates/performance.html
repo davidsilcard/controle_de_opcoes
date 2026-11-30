@@ -64,21 +64,27 @@
         </div>
         <div class="col-md-3">
           <div class="border bg-white p-3 h-100">
-            <div class="small text-muted">Provisão DARF no ledger</div>
+            <div class="small text-muted">Provisão de DARF registrada</div>
             <div class="h4 mb-0 text-danger">R$ {{ '%.2f'|format(performance.totals.darf_provision) }}</div>
           </div>
         </div>
         <div class="col-md-3">
           <div class="border bg-white p-3 h-100">
-            <div class="small text-muted">Completude cadastral do histórico</div>
-            <div class="h4 mb-0">{{ '%.2f'|format(performance.totals.coverage_pct) }}%</div>
-            <div class="small text-muted">{{ performance.totals.complete_cycles }}/{{ performance.totals.closed_cycles }} ciclos; {{ performance.totals.open_cycles }} em aberto</div>
+            <div class="small text-muted">Cadastro das operações de PUT e CALL</div>
+            {% if performance.totals.closed_cycles %}
+              <div class="h4 mb-0">{{ '%.2f'|format(performance.totals.coverage_pct) }}%</div>
+              <div class="small text-muted">{{ performance.totals.complete_cycles }} de {{ performance.totals.closed_cycles }} encerradas com contrato, garantia e vínculo exigidos preenchidos</div>
+            {% else %}
+              <div class="fw-semibold">Sem operações encerradas</div>
+            {% endif %}
+            <div class="small text-muted">{{ performance.totals.open_cycles }} em aberto nas duas estratégias</div>
           </div>
         </div>
       </div>
 
       <section class="mb-4">
         <h2 class="h5">Resumo por estratégia</h2>
+        <p class="small text-muted mb-2">Histórico de Cash-Covered Put e Covered Call no modo {{ 'Simulado' if mode == 'simulated' else 'Real' }}.</p>
         <div class="table-responsive border bg-white">
           <table class="table table-sm mb-0 align-middle">
             <thead class="table-light"><tr><th>Estratégia</th><th class="text-end">Ciclos com resultado</th><th class="text-end">Prêmios recebidos</th><th class="text-end">Resultado opção</th><th class="text-end">Resultado ação</th><th class="text-end">Resultado conhecido</th><th class="text-end">Retorno</th><th class="text-end">DARF provisionada</th></tr></thead>
@@ -126,7 +132,7 @@
             <article class="border bg-white p-3 mb-3">
               <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
                 <div><strong>#{{ cycle.id }} {{ cycle.underlying }}</strong> <span class="badge text-bg-{% if cycle.status == 'closed' %}success{% elif cycle.status == 'requires_review' %}warning{% else %}secondary{% endif %}">{% if cycle.status == 'closed' %}Encerrado{% elif cycle.status == 'requires_review' %}Requer conferência{% else %}Aberto{% endif %}</span></div>
-                <div class="small text-muted">{{ cycle.opened_at }}{% if cycle.closed_at %} → {{ cycle.closed_at }}{% endif %} · cobertura documental {{ '%.0f'|format(cycle.coverage_pct or 0) }}%</div>
+                <div class="small text-muted">{{ cycle.opened_at }}{% if cycle.closed_at %} → {{ cycle.closed_at }}{% endif %}{% if not cycle.error %} · {{ cycle.documented_legs }} de {{ cycle.legs|length }} pernas com referência{% endif %}</div>
               </div>
               {% if cycle.error %}
                 <div class="alert alert-warning py-2 mb-2">{{ cycle.error }}</div>
@@ -134,11 +140,11 @@
                 <div class="row g-2 small mb-2">
                   <div class="col-md-2"><span class="text-muted d-block">{% if cycle.status == 'closed' %}Resultado antes DARF{% else %}Resultado realizado{% endif %}</span>{% if cycle.result_before_darf is not none %}<strong class="{% if cycle.result_before_darf >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ '%.2f'|format(cycle.result_before_darf) }}</strong>{% else %}<strong class="text-muted">Em aberto</strong>{% endif %}</div>
                   <div class="col-md-2"><span class="text-muted d-block">Fluxo acumulado</span><strong class="{% if cycle.cash_flow_before_darf >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ '%.2f'|format(cycle.cash_flow_before_darf) }}</strong></div>
-                  <div class="col-md-2"><span class="text-muted d-block">DARF no ledger</span><strong class="text-danger">R$ {{ '%.2f'|format(cycle.official_darf) }}</strong></div>
+                  <div class="col-md-2"><span class="text-muted d-block">Provisão de DARF registrada</span><strong class="text-danger">R$ {{ '%.2f'|format(cycle.official_darf) }}</strong></div>
                   <div class="col-md-2"><span class="text-muted d-block">Capital máximo</span><strong>R$ {{ '%.2f'|format(cycle.capital_max) }}</strong></div>
                   <div class="col-md-2"><span class="text-muted d-block">Capital consumido</span><strong>R$ {{ '%.2f'|format(cycle.capital_consumed) }}</strong></div>
                   <div class="col-md-2"><span class="text-muted d-block">Retorno</span><strong>{% if cycle.return_pct is not none %}{{ '%.4f'|format(cycle.return_pct) }}%{% else %}-{% endif %}</strong></div>
-                  <div class="col-md-2"><span class="text-muted d-block">Duração</span><strong>{{ cycle.duration_days or '-' }} dias</strong></div>
+                  <div class="col-md-2"><span class="text-muted d-block">{% if cycle.status == 'closed' %}Intervalo das pernas vinculadas{% else %}Da abertura ao último evento{% endif %}</span><strong>{% if cycle.duration_days is not none %}{{ cycle.duration_days }} {{ 'dia' if cycle.duration_days == 1 else 'dias' }}{% else %}—{% endif %}</strong></div>
                 </div>
                 <div class="table-responsive mb-2"><table class="table table-sm mb-0"><thead class="table-light"><tr><th>Perna</th><th>Posição</th><th class="text-end">Quantidade</th><th class="text-end">Impacto</th><th>Fonte</th></tr></thead><tbody>
                   {% for leg in cycle.legs %}<tr><td>{{ leg.label }}</td><td>{% if leg.position_id %}#{{ leg.position_id }} {{ leg.ticker }}{% elif leg.holding_event_id %}Evento estoque #{{ leg.holding_event_id }} {{ leg.ticker }}{% else %}Manual{% endif %}</td><td class="text-end">{{ leg.quantity or '-' }}</td><td class="text-end {% if leg.amount >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ '%.2f'|format(leg.amount) }}</td><td class="small">{{ leg.source_ref or 'Sem referência: requer conferência' }}</td></tr>{% endfor %}

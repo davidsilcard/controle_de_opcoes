@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from . import finance
+from . import finance, option_sale_reconciliation
 from .tax import build_position_tax_events
 from .utils import infer_option_type
 
@@ -111,6 +111,7 @@ def build_audit_reconciliation(
     ledger_sums: Mapping[int, Mapping[str, float]],
     include_closed: bool,
     holding_events: Sequence[Mapping[str, Any]] | None = None,
+    option_sale_movements: Mapping[int, Sequence[Mapping[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     events_by_position = _events_by_related_position(holding_events)
     position_ids = {_int_value(pos.get("id")) for pos in positions}
@@ -260,7 +261,12 @@ def build_audit_reconciliation(
                         "CALL exercida sem evento de estoque CALL_EXERCISE.",
                     )
 
-        if is_option and side == "long":
+        documented = option_sale_reconciliation.expected_movements(pos) if is_option and side == "long" else {}
+        if documented:
+            expected_option_buy = documented["BUY"][1]
+            expected_sell = documented["SELL"][1]
+            expected_realized = documented["REALIZED"][1]
+        elif is_option and side == "long":
             expected_option_buy = round(
                 finance.calculate_option_purchase(
                     entry_price=entry_price,
@@ -453,8 +459,15 @@ def build_audit_reconciliation(
             ),
         }
         for field, (code, message) in diff_messages.items():
+            if documented and field in {"diff_option_buy", "diff_sell", "diff_realized"}:
+                continue
             if _has_diff(row.get(field)):
                 add_issue(pid, ticker, code, message)
+        if documented:
+            movements = None if option_sale_movements is None else option_sale_movements.get(pid, ())
+            movement_issues = option_sale_reconciliation.compare_movements(pos, documented, sums, movements)
+            for kind, message in movement_issues.items():
+                add_issue(pid, ticker, f"OPCAO_COMPRADA_{kind}_DIVERGENTE", message)
 
         rows.append(row)
         if shared_fee_unallocated:

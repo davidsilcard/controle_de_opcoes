@@ -140,6 +140,7 @@ def audit_positions_page(
     positions: Sequence[Mapping[str, Any]],
     *,
     ledger_sums: Mapping[int, Mapping[str, float]],
+    option_sale_movements: Mapping[int, Sequence[Mapping[str, Any]]] | None = None,
     holding_snapshots: Sequence[Mapping[str, Any]] | None = None,
     holding_events: Sequence[Mapping[str, Any]] | None = None,
 ) -> list[PositionsAuditIssue]:
@@ -257,7 +258,9 @@ def audit_positions_page(
                 action="Revise a posicao na estrategia Covered Call.",
             )
         )
-    for item in audit_ranking_positions(positions, ledger_sums=ledger_sums):
+    for item in audit_ranking_positions(
+        positions, ledger_sums=ledger_sums, option_sale_movements=option_sale_movements,
+    ):
         issues.append(
             PositionsAuditIssue(
                 severity="BLOQUEIO",

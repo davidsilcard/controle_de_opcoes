@@ -798,5 +798,5 @@ def test_strategy_contract_audit_preserves_core_blocks(monkeypatch) -> None:
     assert "Estoque consolidado por ativo" in html
     assert "Líquido fiscal (Prêmio + DARF)" in html
     assert "Compra de opção (Ranking)" in html
-    assert "Venda por exercicio de CALL" in html
+    assert "Créditos de venda conferidos" in html
     assert "Resultado realizado (nao caixa)" in html

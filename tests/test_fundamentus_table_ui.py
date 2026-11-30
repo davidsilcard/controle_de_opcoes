@@ -6,12 +6,10 @@ the browser; local runs may skip only when no executable has been installed.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
 from flask import Flask, render_template
-from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -99,24 +97,6 @@ def _context() -> dict:
         "put_distance_limit_pct": 15,
         "put_target_monthly_yield_pct": 1.0,
     }
-
-
-@pytest.fixture(scope="module")
-def browser():
-    with sync_playwright() as playwright:
-        executable = Path(playwright.chromium.executable_path)
-        installed_chrome = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
-        if not executable.exists() and installed_chrome.exists():
-            executable = installed_chrome
-        if not executable.exists():
-            if os.getenv("OPCOES_REQUIRE_BROWSER_TESTS") == "1":
-                pytest.fail("Chromium obrigatório para os testes de UI no CI")
-            pytest.skip("Instale Chromium: uv run playwright install chromium")
-        instance = playwright.chromium.launch(
-            headless=True, executable_path=str(executable)
-        )
-        yield instance
-        instance.close()
 
 
 @pytest.fixture
