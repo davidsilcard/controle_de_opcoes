@@ -83,6 +83,7 @@ def test_performance_browser_shows_scoped_coverage_and_empty_mode(browser, monke
         expect(page.get_by_text("1 de 1 pernas com referência", exact=False)).to_be_visible()
         expect(page.get_by_text("Da abertura ao último evento", exact=True)).to_be_visible()
         expect(page.get_by_text("R$ 53.37 no caixa (#112)", exact=False)).to_be_visible()
+        expect(page.locator("article").get_by_role("cell", name="R$ 335.56", exact=True)).to_have_css("white-space", "nowrap")
         expect(page.get_by_text("Strike original · Em conferência", exact=True).first).to_be_visible()
         page.get_by_text("Revisar evidência do contrato", exact=True).click()
         expect(page.get_by_label("Data da revisão")).to_be_visible()

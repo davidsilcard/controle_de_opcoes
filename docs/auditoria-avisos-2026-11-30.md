@@ -78,3 +78,23 @@ O release `7402f81` foi autorizado pelo CI PostgreSQL e Chromium e confirmou a s
 A consulta em leitura aos registros do usuário encontrou `REALIZED` de R$ 2.856,00 em BBDCW189 #80 e de R$ 309,60 em BBASW160 #84, ambos em 19/11. A aplicação considera os prêmios conhecidos das duas PUTs exercidas, R$ 3.165,60, como resultado das baixas. O tratamento fiscal depende de conferir as vendas à vista dos ativos no próprio pregão. Na hipótese de ausência dessas vendas, o art. 60 § 1º manda incorporar o prêmio ao custo de aquisição com a dedução aplicável ao lançador de PUT. [IN RFB nº 1.585, art. 60](https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=67494).
 
 As vendas à vista de SAPR4, LFTB11 e LLFT11 apontadas no recorte documental ainda estavam ausentes da tabela de posições. A conciliação mensal continua aberta até verificar todas as notas, custos e retenções, conferir os ativos recebidos no dia do exercício e definir a representação fiscal dos eventos à vista e dos aluguéis. A despesa de R$ 152,40 da nota 36040911 consta uma vez no caixa, no lançamento #174.
+
+Na releitura da aba [AUDITORIA_NOV2026, A1:M84](https://docs.google.com/spreadsheets/d/1e_lGeg9DcP-wAW5EZEq1kCwLfrXunmpH9lQSatAVOEA/edit#gid=24622844), foram confirmadas 11 notas com 14 negócios e liquidação até 24/11. A confirmação do titular vale para aquele recorte. A nota de 19/11 para vendas à vista contém LFTB11 e LLFT11, e a nota de exercício contém as aquisições de BBAS3 e BBDC4. No PostgreSQL, os eventos de estoque #24 e #25 daquele dia são as duas aquisições. A busca por ativos e números das notas de venda à vista e aluguel não encontrou lançamentos identificados, e não havia DARF real criada para 2026-11. A fonte atual também comprovou a compra histórica de KLBNK171 pela Clear 137259922. O banco confirmou a posição #57 aberta e o débito de R$ 316,40 em maio, fora do resultado de novembro.
+
+### Segunda entrega e auditoria pós-publicação
+
+A atualização `d30442d` passou no CI com 429 testes aprovados e 4 pulados. O fluxo oficial confirmou Web e Edge na VPS. O acesso sem sessão a `/audit?format=json` devolveu HTTP 302 e o teste PostgreSQL foi positivo. A execução anterior do CI detectou uma asserção que confundia o formulário novo de revisão com o de edição de contrato pelo prefixo da URL. A asserção foi ajustada para conferir os dois endereços completos antes do release.
+
+Antes dos vínculos históricos, foi guardado na VPS o recorte `auditoria-vinculos-2026-11-30.xSoO4p.json`, com permissão `600` e SHA-256 `3ee0c4ca52b67c16ab27fe9171565f3c700072ee45555ddb1cd2c1e362e631c0`, fora do Git. As quatro prévias confirmaram os alvos. Foram aplicados apenas metadados com `repair contract-field-review` e `repair shared-note-link`. Nova prévia retornou `changed: false` para os quatro registros.
+
+| Evidência verificada | Resultado |
+| --- | --- |
+| GGBRD221 #47 | Revisão de strike original em conferência, valor cadastrado de R$ 22,03 preservado, strike ajustado vazio, histórico da posição #32. A mesma ressalva é exibida em Desempenho e no Wheel. |
+| BTG 33861523 | Lançamento #112, R$ 53,37, posições #66 e #67 e eventos de estoque #17 e #18. A despesa aparece no CMIG4 Wheel fora do fluxo individual. |
+| BTG 34281732 | Lançamento #126, R$ 3,44, uma referência para #70, #71, #72, #75, #76 e #77. |
+| BTG 36040911 | Lançamento #174, R$ 152,40, posições #80 e #84 e eventos de estoque #24 e #25. |
+| Conciliação interna | Zero alertas nas regras executadas no modo real. O JSON confirmou nove verificações por posição, tipo, valor e data para as três vendas. O modo Simulado não trouxe posições nem vínculos reais. |
+| Preservação financeira | Os hashes dos campos preexistentes das oito posições, 30 lançamentos, 13 registros de estoque e dois ciclos Wheel coincidiram com a referência. Os vínculos financeiros apontam para os lançamentos já existentes. |
+| Navegador | Chromium renderizou o HTML gerado na VPS para Posições, Auditoria e Desempenho. Conferidos o rótulo das baixas, ausência do alerta antigo, link JSON, despesas, ressalva no Wheel e troca Real/Simulado em 390 px. A verificação foi feita num navegador de teste com dados da VPS. |
+
+O fechamento fiscal de novembro permanece pendente. Nas despesas anteriores sem vínculo estruturado, seguem disponíveis as referências históricas para conferência incremental. O strike de #47 só pode ser marcado como comprovado quando a fonte histórica identificar o valor de abertura e eventual ajuste.
