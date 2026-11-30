@@ -1,6 +1,6 @@
 # Estado operacional
 
-Última revisão em 28/11/2026. Horários em `America/Sao_Paulo`. Atualize este
+Última revisão em 30/11/2026. Horários em `America/Sao_Paulo`. Atualize este
 arquivo quando houver evidência nova ou uma decisão que mude o próximo passo.
 
 ## Verificado nesta retomada
@@ -8,7 +8,7 @@ arquivo quando houver evidência nova ou uma decisão que mude o próximo passo.
 | Área | Evidência |
 | --- | --- |
 | Repositório | Use `main` e confira checkout e referência remota na retomada. A entrega das baixas de novembro está registrada em `15aa9fb`, após o release `fa4eff4`. |
-| VPS | Release `4251618` concluído em 28/11 pelo fluxo oficial após aprovação do CI PostgreSQL. O script confirmou o SHA, `/login` local e `/health` da Edge. |
+| VPS | Release `4251618` concluído em 28/11 pelo fluxo oficial após aprovação do CI PostgreSQL. O script confirmou o SHA, `/login` local e `/health` da Edge. Em 30/11, o checkout da VPS continuava no mesmo SHA, com `/login` local em HTTP 200 e teste PostgreSQL positivo. |
 | PostgreSQL | Pelo alias `hostinger-opcoes`, o `db check` no container web confirmou conexão TCP e execução de `SELECT 1` com o acesso da aplicação. |
 | Coleta da VPS | Em 24/11, a coleta concluiu às 04h24 e exportou o CSV e o snapshot Fundamentus com 280 linhas, 32 aprovadas no filtro. É a última execução conferida neste registro. Para avaliar atualidade, consulte o timer, o journal e a data do snapshot persistido na VPS. |
 | Dados financeiros | A [auditoria cruzada de 28/11](auditoria-cruzada-planilha-2026-11-28.md) confirmou 11 notas e 14 negócios. Em produção, a venda de BBASW160 registrou R$ 309,60 de prêmio após despesas e R$ 46,44 de provisão. Os dois exercícios da nota 36040911 foram aplicados e conferidos. A base registra o débito líquido de R$ 108.512,40 e a entrada de 5.100 BBDC4 e 1.000 BBAS3. |
@@ -34,6 +34,7 @@ encerrado. A próxima conferência de novembro está na tabela abaixo.
 
 | Prioridade | Próximo passo e critério |
 | --- | --- |
+| Conciliação e avisos | A [auditoria de 30/11](auditoria-avisos-2026-11-30.md) reproduziu o falso alerta da ITSAK1 em Posições e dois avisos incorretos sobre a operação em Auditoria. Também confirmou problemas nos indicadores de cobertura, na exibição das notas compartilhadas e no rótulo fiscal das baixas. A primeira entrega do plano corrige a conciliação das opções compradas e esclarece os indicadores. Validar as três baixas de novembro e uma divergência real em teste, depois conferir Posições, Auditoria e Desempenho na sessão autenticada. |
 | Conferência visual de novembro | Cash-Covered Put e Covered Call conferidas na sessão autenticada em 28/11. Em Posições, falta conferir GOAUK13, ITSAK1 e WEGEK537 nas baixas do mês. O controle do navegador foi interrompido ao abrir a aba. A consulta anterior ao banco confirmou as três baixas. [Evidência e próximo passo](auditoria-novembro-2026.md#conferência-das-telas-em-2811) |
 | Apuração de novembro | Conferir o tratamento fiscal dos prêmios de PUTs exercidas, as despesas e a cobertura de todas as notas antes de fechar o mês. As vendas à vista de SAPR4, LFTB11 e LLFT11 e os aluguéis constam na auditoria cruzada. Verificar sua representação atual e definir os efeitos no caixa, garantia e fiscal antes de lançar. [Recorte documental](auditoria-cruzada-planilha-2026-11-28.md#valores-conferidos) |
 | Fluxos na interface | Exercício conjunto de PUTs com despesa global e venda integral de opção comprada por nota foram aplicados pelos comandos versionados do README. Validar o que aparece nas telas e levantar a paridade dos formulários para o investidor realizar essas operações diretamente. |
