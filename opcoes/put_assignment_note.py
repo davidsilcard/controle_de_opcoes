@@ -13,6 +13,7 @@ from .finance import TransactionType, add_transaction
 from .flows import assign_put
 from .operation_receipts import claim_operation_receipt, complete_operation_receipt
 from .portfolio import get_position
+from .shared_note_links import change_shared_note_link, ensure_shared_note_links
 from .utils import infer_option_type
 
 
@@ -84,6 +85,7 @@ def register_put_assignment_note(
             )
             if receipt.replayed:
                 return {**report, "status": "já registrada", "recibo": receipt.id}
+            ensure_shared_note_links(conn)
 
         for leg in legs:
             pos = get_position(leg.position_id, conn=conn, for_update=apply)
@@ -113,5 +115,11 @@ def register_put_assignment_note(
             description=f"{reference}; despesas dos exercícios, sem rateio; posições "
                         + ", ".join(f"#{leg.position_id}" for leg in legs), conn=conn,
         )
+        link = change_shared_note_link(
+            conn, ledger_id=fee_id, broker=broker, note_number=note_number, trade_date=exercise,
+            position_ids=sorted(position_ids), amount=expenses, source=reference, apply=True,
+        )
+        if not link["applied"]:
+            raise ValueError(f"A despesa da nota não pôde ser vinculada: {link['status']}.")
         complete_operation_receipt(conn, receipt_id=receipt.id, result_entity_type="ledger", result_entity_id=fee_id)
         return {**report, "status": "registrada", "recibo": receipt.id, "despesa_id": fee_id}

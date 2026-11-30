@@ -1362,6 +1362,7 @@ def _row_to_dict(row: Any) -> dict:
             else None
         ),
         "contract_exercise_strike": contract_exercise_strike,
+        "contract_field_reviews": row.get("contract_field_reviews") or {},
         "contract_expiry": (
             row["contract_expiry"] if "contract_expiry" in row.keys() else None
         ),

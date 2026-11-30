@@ -800,3 +800,17 @@ def test_strategy_contract_audit_preserves_core_blocks(monkeypatch) -> None:
     assert "Compra de opção (Ranking)" in html
     assert "Créditos de venda conferidos" in html
     assert "Resultado realizado (nao caixa)" in html
+
+    exported = client.get("/audit?mode=real&include_closed=0&include_closed=1&format=json")
+    assert exported.status_code == 200
+    assert exported.headers["Cache-Control"] == "no-store"
+    report = exported.get_json()
+    assert report["report_version"] == 1
+    assert report["scope"]["position_ids"] == [1, 2]
+    assert report["scope"]["include_closed"] is True
+    assert report["rows"][0]["expected_premium"] == 105.86
+    assert report["integrity"]["total"] == len(report["integrity"]["findings"])
+    assert all(finding["code"] in html for finding in report["integrity"]["findings"])
+    open_report = client.get("/audit?mode=real&include_closed=0&format=json").get_json()
+    assert open_report["scope"]["position_ids"] == [1]
+    assert open_report["rows"] == []

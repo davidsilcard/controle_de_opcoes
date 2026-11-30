@@ -46,6 +46,10 @@ def test_performance_browser_shows_scoped_coverage_and_empty_mode(browser, monke
                        expiry="2026-08-21", capital=23016)
     position.update(trade_date="2026-07-21", exit_date="2026-08-20", exit_reason="Exercício",
                     underlying="CMIG4", performance_source_ref="Nota BTG 33861523")
+    position["contract_field_reviews"] = {"contract_strike": {
+        "state": "requires_review", "source": "Histórico da série", "date": "2026-11-30",
+        "reason": "Conferir o strike original", "value": 10.96,
+    }}
     sums = {66: {"PREMIUM": 335.56, "REALIZED": 335.56, "DARF": -50.33}}
     cycle = build_wheel_cycle_metrics(
         {"id": 2, "underlying": "CMIG4", "status": "open", "opened_at": "2026-07-21"},
@@ -55,6 +59,11 @@ def test_performance_browser_shows_scoped_coverage_and_empty_mode(browser, monke
     monkeypatch.setattr("opcoes.web.list_positions", lambda **_: [position])
     monkeypatch.setattr("opcoes.web.finance.get_ledger_sums_by_position", lambda **_: sums)
     monkeypatch.setattr("opcoes.web.list_wheel_cycles", lambda *, is_simulated: [] if is_simulated else [cycle])
+    linked_note = {"broker": "BTG", "note_number": "33861523", "ledger_id": 112,
+                   "position_ids": [66, 67], "ledger_amount": -53.37, "ledger_date": "2026-08-20",
+                   "trade_date": "2026-08-20", "source": "Nota de exercício", "reversed": False}
+    monkeypatch.setattr("opcoes.web.list_shared_note_links",
+                        lambda *, is_simulated: [] if is_simulated else [dict(linked_note)])
     app = create_app()
     app.testing = True
     client = app.test_client()
@@ -73,6 +82,10 @@ def test_performance_browser_shows_scoped_coverage_and_empty_mode(browser, monke
         expect(page.get_by_text("1 de 1 encerradas com contrato", exact=False)).to_be_visible()
         expect(page.get_by_text("1 de 1 pernas com referência", exact=False)).to_be_visible()
         expect(page.get_by_text("Da abertura ao último evento", exact=True)).to_be_visible()
+        expect(page.get_by_text("R$ 53.37 no caixa (#112)", exact=False)).to_be_visible()
+        expect(page.get_by_text("Strike original · Em conferência", exact=True).first).to_be_visible()
+        page.get_by_text("Revisar evidência do contrato", exact=True).click()
+        expect(page.get_by_label("Data da revisão")).to_be_visible()
         page.set_viewport_size({"width": 390, "height": 844})
         expect(page.get_by_role("heading", name="Ciclo Wheel")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

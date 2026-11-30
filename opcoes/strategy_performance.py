@@ -5,6 +5,7 @@ from collections import defaultdict
 from typing import Any, Mapping, Sequence
 
 from .finance import TransactionType
+from .contract_reviews import review_entries
 from .utils import infer_option_type
 
 
@@ -395,6 +396,7 @@ def build_strategy_performance(
             "capital_source_ref": position.get("capital_source_ref"),
             "capital_is_derived": capital_is_derived,
             "source_ref": position.get("performance_source_ref"),
+            "contract_reviews": review_entries(position),
             "performance_evidence_state": performance_evidence_state,
             "performance_evidence_note": position.get("performance_evidence_note"),
             "shared_fee_note_ref": position.get("shared_fee_note_ref"),

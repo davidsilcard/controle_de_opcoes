@@ -44,6 +44,9 @@ from .config import (
 )
 from .db import db_transaction, open_db
 from .change_history import list_change_history, set_change_context
+from .contract_reviews import FIELDS as CONTRACT_REVIEW_FIELDS, STATES as CONTRACT_REVIEW_STATES
+from .contract_reviews import review_contract_field, review_entries
+from .shared_note_links import list_shared_note_links
 from .operation_receipts import (
     OperationReceiptError,
     claim_operation_receipt,
@@ -2440,9 +2443,9 @@ def create_app() -> Flask:
         )
 
     @app.route("/audit")
-    def audit_view() -> str:
+    def audit_view():
         mode = (request.args.get("mode") or "real").strip().lower()
-        include_closed = (request.args.get("include_closed") or "1") == "1"
+        include_closed = "1" in request.args.getlist("include_closed") if "include_closed" in request.args else True
 
         is_simulated: Optional[bool]
         if mode == "simulated":
@@ -2486,6 +2489,7 @@ def create_app() -> Flask:
             is_simulated=is_simulated,
         )
         option_sale_movements = load_option_sale_movements(positions_all)
+        checked_positions = positions_all if include_closed else audit_open_positions
         audit_context = build_audit_reconciliation(
             positions_all,
             ledger_sums=ledger_sums,
@@ -2496,7 +2500,7 @@ def create_app() -> Flask:
         integrity_report = build_integrity_report(
             reconciliation_issues=audit_context["audit_issues"],
             position_issues=audit_positions_page(
-                positions_all,
+                checked_positions,
                 ledger_sums=ledger_sums,
                 option_sale_movements=option_sale_movements,
                 holding_snapshots=holding_snapshots,
@@ -2504,6 +2508,42 @@ def create_app() -> Flask:
             ),
             totals=audit_context["totals"],
         )
+
+        checked_ids = {p["id"] for p in checked_positions}
+        for finding in integrity_report["findings"]:
+            if finding["position_id"] in checked_ids:
+                finding["history_url"] = url_for("position_history", position_id=finding["position_id"])
+
+        if request.args.get("format") == "json":
+            dates = [p[key] for p in checked_positions for key in ("trade_date", "exit_date") if p.get(key)]
+            applicable_modes = (False, True) if is_simulated is None else (is_simulated,)
+            note_reviews = []
+            for mode_value in applicable_modes:
+                try:
+                    mode_notes = list_shared_note_links(is_simulated=mode_value)
+                except RuntimeError:
+                    mode_notes = []
+                note_reviews.extend(note for note in mode_notes if checked_ids.intersection(note["position_ids"]))
+            response = jsonify({
+                "report_version": 1,
+                "scope": {
+                    "mode": mode, "include_closed": include_closed, "position_ids": sorted(checked_ids),
+                    "from": min(dates, default=None), "through": max(dates, default=None),
+                },
+                "rule_groups": ["cash_and_results", "strategy_position_integrity", "orphan_movements",
+                                "reconcilable_totals_and_provisions"],
+                "integrity": integrity_report,
+                "rows": audit_context["rows"],
+                "totals": audit_context["totals"],
+                "orphan_rows": audit_context["orphan_rows"],
+                "contract_reviews": [
+                    {"position_id": p["id"], "ticker": p["ticker"], "reviews": review_entries(p)}
+                    for p in checked_positions if p.get("contract_field_reviews")
+                ],
+                "shared_note_links": note_reviews,
+            })
+            response.headers["Cache-Control"] = "no-store"
+            return response
 
         return render_template(
             "audit.html",
@@ -2515,6 +2555,7 @@ def create_app() -> Flask:
             audit_issues=audit_context["audit_issues"],
             inventory_summary=inventory_summary,
             integrity_report=integrity_report,
+            audit_report_url=url_for("audit_view", mode=mode, include_closed=int(include_closed), format="json"),
         )
 
     @app.route("/performance")
@@ -2539,15 +2580,31 @@ def create_app() -> Flask:
         )
         documents_exhausted_cycles = []
         shared_fee_groups_by_ref: dict[str, dict[str, Any]] = {}
+        try:
+            confirmed_notes = list_shared_note_links(is_simulated=is_simulated)
+        except RuntimeError:
+            confirmed_notes = []
+        linked_by_position: dict[int, list[dict[str, Any]]] = {}
+        cycles_by_id = {cycle["position_id"]: cycle for cycle in context["cycles"]}
+        for note in confirmed_notes:
+            note["note_ref"] = f"Nota {note['broker']} #{note['note_number']}"
+            note["cycles"] = [cycles_by_id[pid] for pid in note["position_ids"] if pid in cycles_by_id]
+            for pid in note["position_ids"]:
+                linked_by_position.setdefault(pid, []).append(note)
         for cycle in context["cycles"]:
             contract_reasons = list(cycle.get("contract_missing_reasons") or [])
             warning_reasons = list(cycle.get("warning_reasons") or [])
+            cycle["shared_cost_linked"] = bool(linked_by_position.get(cycle["position_id"]))
 
             if contract_reasons:
                 if cycle.get("performance_evidence_state") == "documents_exhausted":
                     documents_exhausted_cycles.append(cycle)
             if warning_reasons:
                 note_ref = str(cycle.get("shared_fee_note_ref") or "").strip()
+                known_notes = linked_by_position.get(cycle["position_id"], ())
+                references = set(re.findall(r"\b([A-Z]+)\s+#(\d+)\b", note_ref.upper()))
+                if references and references <= {(n["broker"], n["note_number"]) for n in known_notes}:
+                    continue
                 group_key = (
                     f"reference:{note_ref}"
                     if note_ref
@@ -2588,6 +2645,7 @@ def create_app() -> Flask:
         )
         context["documents_exhausted_cycles"] = documents_exhausted_cycles
         context["shared_fee_groups"] = shared_fee_groups
+        context["confirmed_shared_notes"] = confirmed_notes
         try:
             wheel_cycles = list_wheel_cycles(is_simulated=is_simulated)
         except (RuntimeError, WheelCycleError) as exc:
@@ -2595,6 +2653,13 @@ def create_app() -> Flask:
             wheel_error = f"Nao foi possivel carregar os ciclos Wheel: {exc}"
         else:
             wheel_error = (request.args.get("wheel_error") or "").strip()
+        for cycle in wheel_cycles:
+            notes_by_id = {
+                note["ledger_id"]: note
+                for leg in cycle["legs"]
+                for note in linked_by_position.get(leg.get("position_id"), ())
+            }
+            cycle["shared_notes"] = list(notes_by_id.values())
         return render_template(
             "performance.html",
             mode=mode,
@@ -2605,7 +2670,26 @@ def create_app() -> Flask:
             wheel_notice=(request.args.get("wheel_notice") or "").strip(),
             performance_error=(request.args.get("performance_error") or "").strip(),
             performance_notice=(request.args.get("performance_notice") or "").strip(),
+            contract_review_fields=CONTRACT_REVIEW_FIELDS,
+            contract_review_states=CONTRACT_REVIEW_STATES,
         )
+
+    @app.post("/performance/contract/<int:position_id>/review")
+    def update_contract_field_review(position_id: int):
+        is_simulated = request.form.get("mode") == "simulated"
+        mode = "simulated" if is_simulated else "real"
+        try:
+            result = review_contract_field(
+                position_id=position_id, ticker=request.form.get("ticker", ""),
+                field=request.form.get("field", ""), state=request.form.get("state", ""),
+                source=request.form.get("source", ""), reviewed_on=request.form.get("reviewed_on", ""),
+                reason=request.form.get("reason", ""), is_simulated=is_simulated,
+                actor=getattr(g, "current_username", None) or "web", apply=True,
+            )
+        except ValueError as exc:
+            return redirect(url_for("performance_view", mode=mode, performance_error=str(exc)))
+        notice = "Revisão documental registrada." if result["applied"] else "A revisão já está registrada."
+        return redirect(url_for("performance_view", mode=mode, performance_notice=notice))
 
     @app.post("/performance/contract/<int:position_id>")
     def update_performance_contract(position_id: int):

@@ -4,6 +4,7 @@ import pytest
 
 from opcoes import finance, portfolio
 from opcoes.web import create_app
+from opcoes.contract_reviews import review_contract_field
 
 
 pytestmark = pytest.mark.requires_postgres
@@ -316,3 +317,33 @@ def test_performance_moves_documents_exhausted_out_of_action_queue() -> None:
     )
     assert response.status_code in (302, 303)
     assert portfolio.get_position(position_id)["performance_evidence_state"] == "pending"
+@pytest.mark.requires_postgres
+def test_contract_field_review_preserves_populated_strike_and_records_source():
+    from opcoes.portfolio import add_position, get_position
+
+    position_id = add_position(
+        ticker="GGBRD221", underlying="GGBR4", qty=800, trade_date="2026-04-08",
+        entry_price=0.05, side="short", strategy_tag="covered_call", contract_strike=22.03,
+        contract_expiry="2026-04-17", capital_committed=17168.0,
+    )
+    args = dict(position_id=position_id, ticker="GGBRD221", field="contract_strike",
+                state="requires_review", source="Histórico da série", reviewed_on="2026-11-30",
+                reason="Original e ajustado ainda em conferência", expected_value="22.03")
+    assert review_contract_field(**args)["changed"]
+    assert get_position(position_id)["contract_field_reviews"] == {}
+    assert review_contract_field(**args, apply=True)["applied"]
+    assert not review_contract_field(**args, apply=True)["applied"]
+    pos = get_position(position_id)
+    assert pos["contract_strike"] == 22.03
+    assert pos["contract_field_reviews"]["contract_strike"]["source"] == "Histórico da série"
+
+    app = create_app()
+    app.testing = True
+    client = app.test_client()
+    assert "Strike original · Em conferência" in client.get("/performance").get_data(as_text=True)
+    response = client.post(f"/performance/contract/{position_id}/review", data={
+        "ticker": "GGBRD221", "field": "contract_expiry", "state": "confirmed", "source": "Registro B3",
+        "reviewed_on": "2026-11-30", "reason": "Vencimento confirmado na referência", "mode": "real",
+    })
+    assert response.status_code == 302
+    assert get_position(position_id)["contract_field_reviews"]["contract_expiry"]["state"] == "confirmed"

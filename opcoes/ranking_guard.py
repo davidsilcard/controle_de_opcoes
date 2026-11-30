@@ -111,9 +111,10 @@ def audit_ranking_positions(
             expected_movements = option_sale_reconciliation.expected_movements(pos)
             if expected_movements:
                 movements = None if option_sale_movements is None else option_sale_movements.get(pid, ())
-                movement_issues = option_sale_reconciliation.compare_movements(pos, expected_movements, sums, movements)
-                for kind, message in movement_issues.items():
-                    add(f"OPCAO_COMPRADA_{kind}_DIVERGENTE", message)
+                checks = option_sale_reconciliation.compare_movements(pos, expected_movements, sums, movements)
+                for check in checks.values():
+                    if check["status"] == "divergent":
+                        add(check["rule"], check["message"])
                 continue
             expected_buy = round(
                 finance.calculate_option_purchase(

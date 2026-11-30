@@ -68,3 +68,13 @@ Em 30/11, a VPS estava no SHA `4251618`, com `/login` em HTTP 200 e PostgreSQL a
 | #9 ITSAK1 | #71 · −R$ 64,07 · 25/11/2025 | #177 · R$ 71,33 · 16/11/2026 | #178 · R$ 7,26 · 13/11/2026 |
 
 O comparativo usa também os oito registros auditados, os 30 lançamentos relacionados, 13 registros de estoque e dois ciclos Wheel. No modo simulado, a consulta não encontrou posições. Os hashes do recorte lido serão comparados após a publicação para verificar a preservação dos registros.
+
+### Primeira entrega publicada em 30/11
+
+O release `7402f81` foi autorizado pelo CI PostgreSQL e Chromium e confirmou a saúde da Web e da Edge. Na consulta pós-release, os hashes das oito posições, 30 lançamentos, 13 registros de estoque e dois ciclos Wheel coincidiram integralmente com a referência. A regra publicada retornou zero alertas para #4, #7 e #9, tanto na verificação de Posições quanto na conciliação de Auditoria. Os nove lançamentos da tabela acima preservaram IDs, valores e datas. A suíte local executou 335 testes com êxito e o CI complementou os casos PostgreSQL e Chromium.
+
+### Conferência fiscal de novembro em 30/11
+
+A consulta em leitura aos registros do usuário encontrou `REALIZED` de R$ 2.856,00 em BBDCW189 #80 e de R$ 309,60 em BBASW160 #84, ambos em 19/11. A aplicação considera os prêmios conhecidos das duas PUTs exercidas, R$ 3.165,60, como resultado das baixas. O tratamento fiscal depende de conferir as vendas à vista dos ativos no próprio pregão. Na hipótese de ausência dessas vendas, o art. 60 § 1º manda incorporar o prêmio ao custo de aquisição com a dedução aplicável ao lançador de PUT. [IN RFB nº 1.585, art. 60](https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=67494).
+
+As vendas à vista de SAPR4, LFTB11 e LLFT11 apontadas no recorte documental ainda estavam ausentes da tabela de posições. A conciliação mensal continua aberta até verificar todas as notas, custos e retenções, conferir os ativos recebidos no dia do exercício e definir a representação fiscal dos eventos à vista e dos aluguéis. A despesa de R$ 152,40 da nota 36040911 consta uma vez no caixa, no lançamento #174.

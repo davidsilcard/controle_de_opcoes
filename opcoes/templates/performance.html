@@ -40,7 +40,7 @@
 
       <div class="alert alert-info py-2 small" role="alert">
         Resultado, contrato, garantia, vínculo de estoque e custos compartilhados são controles independentes. Um campo documental ausente não apaga o resultado já registrado. A provisão de DARF continua separada porque a apuração fiscal é mensal.
-        {% if performance.shared_fee_groups %}<div class="fw-semibold mt-1">Resultados e retornos por operação não descontam custos compartilhados sem rateio; não representam o lucro líquido final.</div>{% endif %}
+        {% if performance.shared_fee_groups or performance.confirmed_shared_notes %}<div class="fw-semibold mt-1">Resultados e retornos por operação não descontam custos compartilhados sem rateio; não representam o lucro líquido final.</div>{% endif %}
       </div>
       {% if performance_error %}
         <div class="alert alert-danger py-2" role="alert">{{ performance_error }}</div>
@@ -141,13 +141,23 @@
                   <div class="col-md-2"><span class="text-muted d-block">{% if cycle.status == 'closed' %}Resultado antes DARF{% else %}Resultado realizado{% endif %}</span>{% if cycle.result_before_darf is not none %}<strong class="{% if cycle.result_before_darf >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ '%.2f'|format(cycle.result_before_darf) }}</strong>{% else %}<strong class="text-muted">Em aberto</strong>{% endif %}</div>
                   <div class="col-md-2"><span class="text-muted d-block">Fluxo acumulado</span><strong class="{% if cycle.cash_flow_before_darf >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ '%.2f'|format(cycle.cash_flow_before_darf) }}</strong></div>
                   <div class="col-md-2"><span class="text-muted d-block">Provisão de DARF registrada</span><strong class="text-danger">R$ {{ '%.2f'|format(cycle.official_darf) }}</strong></div>
-                  <div class="col-md-2"><span class="text-muted d-block">Capital máximo</span><strong>R$ {{ '%.2f'|format(cycle.capital_max) }}</strong></div>
-                  <div class="col-md-2"><span class="text-muted d-block">Capital consumido</span><strong>R$ {{ '%.2f'|format(cycle.capital_consumed) }}</strong></div>
+                  <div class="col-md-2"><span class="text-muted d-block">Capital considerado no retorno</span><strong>R$ {{ '%.2f'|format(cycle.capital_max) }}</strong></div>
                   <div class="col-md-2"><span class="text-muted d-block">Retorno</span><strong>{% if cycle.return_pct is not none %}{{ '%.4f'|format(cycle.return_pct) }}%{% else %}-{% endif %}</strong></div>
                   <div class="col-md-2"><span class="text-muted d-block">{% if cycle.status == 'closed' %}Intervalo das pernas vinculadas{% else %}Da abertura ao último evento{% endif %}</span><strong>{% if cycle.duration_days is not none %}{{ cycle.duration_days }} {{ 'dia' if cycle.duration_days == 1 else 'dias' }}{% else %}—{% endif %}</strong></div>
                 </div>
+                {% for note in cycle.shared_notes %}
+                  <div class="alert alert-warning py-2 small mb-2">
+                    {{ note.note_ref }} · {% if note.missing_in_ledger %}lançamento #{{ note.ledger_id }} ausente{% elif note.reversed %}lançamento #{{ note.ledger_id }} estornado{% elif note.changed_in_ledger %}lançamento #{{ note.ledger_id }} alterado, confira o caixa{% else %}R$ {{ '%.2f'|format(-note.ledger_amount) }} no caixa (#{{ note.ledger_id }}){% endif %}.
+                    Despesa da nota sem rateio individual, fora do fluxo calculado deste ciclo.
+                  </div>
+                {% endfor %}
                 <div class="table-responsive mb-2"><table class="table table-sm mb-0"><thead class="table-light"><tr><th>Perna</th><th>Posição</th><th class="text-end">Quantidade</th><th class="text-end">Impacto</th><th>Fonte</th></tr></thead><tbody>
-                  {% for leg in cycle.legs %}<tr><td>{{ leg.label }}</td><td>{% if leg.position_id %}#{{ leg.position_id }} {{ leg.ticker }}{% elif leg.holding_event_id %}Evento estoque #{{ leg.holding_event_id }} {{ leg.ticker }}{% else %}Manual{% endif %}</td><td class="text-end">{{ leg.quantity or '-' }}</td><td class="text-end {% if leg.amount >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ '%.2f'|format(leg.amount) }}</td><td class="small">{{ leg.source_ref or 'Sem referência: requer conferência' }}</td></tr>{% endfor %}
+                  {% for leg in cycle.legs %}
+                    <tr><td>{{ leg.label }}</td><td>{% if leg.position_id %}#{{ leg.position_id }} {{ leg.ticker }}{% elif leg.holding_event_id %}Evento estoque #{{ leg.holding_event_id }} {{ leg.ticker }}{% else %}Manual{% endif %}</td><td class="text-end">{{ leg.quantity or '-' }}</td><td class="text-end {% if leg.amount >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ '%.2f'|format(leg.amount) }}</td>
+                      <td class="small">{{ leg.source_ref or 'Sem referência: requer conferência' }}
+                        {% with contract_reviews=leg.contract_reviews %}{% include 'partials/contract_field_reviews.html' %}{% endwith %}
+                      </td></tr>
+                  {% endfor %}
                 </tbody></table></div>
               {% endif %}
               <form method="post" action="/performance/wheel/cycles/{{ cycle.id }}/legs" class="row g-2 align-items-end">
@@ -265,6 +275,25 @@
         {% endif %}
       </section>
 
+      {% if performance.confirmed_shared_notes %}
+        <details class="mb-4 border bg-white p-3">
+          <summary class="fw-semibold">Despesas compartilhadas vinculadas ao caixa ({{ performance.confirmed_shared_notes|length }})</summary>
+          <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Nota e pregão</th><th>Operações vinculadas</th><th>Lançamento no caixa</th><th>Rateio</th></tr></thead>
+            <tbody>
+              {% for note in performance.confirmed_shared_notes %}
+                <tr><td>{{ note.note_ref }} · {{ note.trade_date }}<div class="small text-muted">{{ note.source }}</div></td>
+                  <td>{% for cycle in note.cycles %}<a class="badge text-bg-light border me-1" href="{{ url_for('position_history', position_id=cycle.position_id) }}">#{{ cycle.position_id }} {{ cycle.ticker }}</a>{% endfor %}
+                    {% if note.stock_event_ids %}<div class="small text-muted">Eventos de estoque #{{ note.stock_event_ids|join(', #') }}</div>{% endif %}
+                  </td>
+                  <td>#{{ note.ledger_id }} · {% if note.missing_in_ledger %}Ausente{% else %}R$ {{ '%.2f'|format(-note.ledger_amount) }} · {{ note.ledger_date }}{% if note.reversed %} · Estornado{% elif note.changed_in_ledger %} · Diverge da nota{% endif %}{% endif %}</td>
+                  <td>Sem rateio individual</td></tr>
+              {% endfor %}
+            </tbody>
+          </table></div>
+        </details>
+      {% endif %}
+
       {% if performance.shared_fee_groups %}
         <details class="mb-4 border bg-white p-3">
           <summary class="fw-semibold">Custos compartilhados sem rateio — informativo ({{ performance.shared_fee_groups|length }} referências)</summary>
@@ -297,11 +326,12 @@
                   <td>#{{ cycle.position_id }} {{ cycle.ticker }}<br><span class="small text-muted">{{ cycle.strategy }}</span></td>
                   <td class="small">
                     <span class="badge text-bg-{{ 'success' if cycle.status == 'closed' else 'secondary' }}">{{ 'Encerrada' if cycle.status == 'closed' else 'Em aberto' }}</span>
-                    <span class="badge text-bg-{{ 'success' if cycle.is_contract_complete else 'warning' }}">Contrato {{ 'ok' if cycle.is_contract_complete else 'pendente' }}</span>
+                    {% set reviews_pending = cycle.contract_reviews|selectattr('state', 'equalto', 'requires_review')|list %}
+                    <span class="badge text-bg-{{ 'success' if cycle.is_contract_complete and not reviews_pending else 'warning' }}">Contrato {{ 'em conferência' if reviews_pending else 'preenchido' if cycle.is_contract_complete else 'pendente' }}</span>
                     <span class="badge text-bg-{{ 'success' if cycle.is_return_base_complete else 'warning' }}">Base {{ 'ok' if cycle.is_return_base_complete else 'pendente' }}</span>
                     {% if not cycle.is_linkage_complete %}<span class="badge text-bg-warning">Vínculo pendente</span>{% endif %}
                     {% if cycle.status == 'closed' and cycle.option_result is none %}<span class="badge text-bg-warning">Resultado não lançado</span>{% endif %}
-                    {% if cycle.warning_reasons %}<span class="badge text-bg-info">Custo sem rateio</span>{% endif %}
+                    {% if cycle.warning_reasons or cycle.shared_cost_linked %}<span class="badge text-bg-info">Custo sem rateio</span>{% endif %}
                   </td>
                   <td class="text-end">{% if cycle.capital is not none %}R$ {{ '%.2f'|format(cycle.capital) }}{% if cycle.capital_is_derived %}<br><span class="small text-muted">automático</span>{% endif %}{% else %}-{% endif %}</td>
                   <td class="text-end">R$ {{ '%.2f'|format(cycle.premium) }}</td>
@@ -310,6 +340,21 @@
                   <td class="small">
                     {{ cycle.source_ref or '-' }}
                     {% if cycle.adjusted_strike is not none %}<br><span class="text-muted">Strike ajustado: R$ {{ '%.2f'|format(cycle.adjusted_strike) }}{% if cycle.adjustment_date %} em {{ cycle.adjustment_date }}{% endif %}</span>{% endif %}
+                    {% with contract_reviews=cycle.contract_reviews %}{% include 'partials/contract_field_reviews.html' %}{% endwith %}
+                    <details class="mt-2">
+                      <summary>Revisar evidência do contrato</summary>
+                      <form method="post" action="{{ url_for('update_contract_field_review', position_id=cycle.position_id) }}" class="d-grid gap-2 mt-2">
+                        {{ csrf_input() }}
+                        <input type="hidden" name="mode" value="{{ mode }}">
+                        <input type="hidden" name="ticker" value="{{ cycle.ticker }}">
+                        <label>Campo <select class="form-select form-select-sm" name="field" required>{% for value, label in contract_review_fields.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                        <label>Estado <select class="form-select form-select-sm" name="state" required>{% for value, label in contract_review_states.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                        <label>Data da revisão <input class="form-control form-control-sm" type="date" name="reviewed_on" required></label>
+                        <label>Fonte <input class="form-control form-control-sm" name="source" required></label>
+                        <label>Motivo <input class="form-control form-control-sm" name="reason" required></label>
+                        <button class="btn btn-outline-primary btn-sm" type="submit">Registrar revisão</button>
+                      </form>
+                    </details>
                   </td>
                 </tr>
               {% endfor %}

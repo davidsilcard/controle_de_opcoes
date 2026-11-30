@@ -1,0 +1,8 @@
+{% for review in contract_reviews %}
+  <div class="mt-1">
+    <span class="badge text-bg-{{ 'success' if review.state == 'confirmed' else 'warning' }}">{{ review.label }} · {{ review.state_label }}</span>
+    {% if review.stale %}<span>O valor cadastrado mudou desde a revisão.</span>{% endif %}
+    <div>{{ review.reason }}</div>
+    <div class="text-muted">{{ review.date }} · {{ review.source }}</div>
+  </div>
+{% endfor %}

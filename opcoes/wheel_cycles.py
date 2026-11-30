@@ -7,6 +7,7 @@ from collections import defaultdict
 from typing import Any, Mapping, Sequence
 
 from . import finance
+from .contract_reviews import review_entries
 from .db import db_transaction
 from .holdings import list_holding_events
 from .portfolio import list_positions
@@ -667,6 +668,7 @@ def build_wheel_cycle_metrics(
                 "source_ref": _text(leg.get("source_ref")) or (
                     _position_document_ref(position) if position else _holding_event_document_ref(holding_event) if holding_event else ""
                 ),
+                "contract_reviews": review_entries(position) if position else [],
             }
         )
 

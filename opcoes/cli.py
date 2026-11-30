@@ -26,6 +26,9 @@ from .tax import compute_tax
 from .backfill_yfinance import backfill_prices
 from .db_health import is_postgres_ready, run_db_check
 from .db_health import resolve_postgres_target
+from .contract_reviews import FIELDS as CONTRACT_REVIEW_FIELDS, STATES as CONTRACT_REVIEW_STATES, review_contract_field
+from .shared_note_links import change_shared_note_link
+from .db import db_transaction
 from .db_migrate import clone_postgres_schema, migrate_postgres
 from .db_optimize import optimize_postgres_schema
 from .change_history import install_change_history
@@ -1094,6 +1097,29 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Aplica somente metadados após validar a posição. Sem esta flag, apenas simula.",
     )
+    contract_review = repairs.add_parser("contract-field-review", help="Prevê ou registra a revisão de um campo contratual.")
+    contract_review.add_argument("--position-id", type=int, required=True)
+    contract_review.add_argument("--ticker", required=True)
+    contract_review.add_argument("--field", choices=CONTRACT_REVIEW_FIELDS, required=True)
+    contract_review.add_argument("--state", choices=CONTRACT_REVIEW_STATES, required=True)
+    contract_review.add_argument("--source", required=True)
+    contract_review.add_argument("--reviewed-on", required=True)
+    contract_review.add_argument("--reason", required=True)
+    contract_review.add_argument("--expected-value", required=True, help="Valor atual do campo. Para vazio, informe None.")
+    contract_review.add_argument("--simulated", action="store_true")
+    contract_review.add_argument("--apply", action="store_true")
+    shared_note = repairs.add_parser("shared-note-link", help="Prevê vínculos para uma despesa existente no caixa.")
+    shared_note.add_argument("--ledger-id", type=int, required=True)
+    shared_note.add_argument("--broker", required=True)
+    shared_note.add_argument("--note-number", required=True)
+    shared_note.add_argument("--trade-date", required=True)
+    shared_note.add_argument("--position-id", type=int, action="append", required=True)
+    shared_note.add_argument("--amount", required=True)
+    shared_note.add_argument("--source", required=True)
+    shared_note.add_argument("--account-ref", default="")
+    shared_note.add_argument("--simulated", action="store_true")
+    shared_note.add_argument("--apply", action="store_true")
+    shared_note.add_argument("--revert", action="store_true")
     wheel_backfill = repairs.add_parser(
         "wheel-cycle-backfill",
         help="Simula ou cria ciclos Wheel somente para cadeias historicas inequivocas.",
@@ -1946,6 +1972,30 @@ def main() -> None:
                 f"garantia={'sim' if report['capital_update_required'] else 'não'}, "
                 f"fontes={'sim' if report['source_update_required'] else 'não'}"
             )
+        elif args.subcmd == "contract-field-review":
+            try:
+                report = review_contract_field(
+                    position_id=args.position_id, ticker=args.ticker, field=args.field, state=args.state,
+                    source=args.source, reviewed_on=args.reviewed_on, reason=args.reason,
+                    expected_value=args.expected_value, is_simulated=args.simulated, apply=args.apply,
+                )
+            except ValueError as exc:
+                raise SystemExit(f"Revisão não aplicada: {exc}") from exc
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        elif args.subcmd == "shared-note-link":
+            try:
+                with db_transaction() as conn:
+                    report = change_shared_note_link(
+                        conn, ledger_id=args.ledger_id, broker=args.broker, note_number=args.note_number,
+                        trade_date=args.trade_date, position_ids=args.position_id, amount=args.amount,
+                        source=args.source, account_ref=args.account_ref, is_simulated=args.simulated,
+                        apply=args.apply, revert=args.revert,
+                    )
+                    if args.apply and report["status"] != "vínculo confirmado":
+                        raise ValueError(report["status"])
+            except (ValueError, ArithmeticError) as exc:
+                raise SystemExit(f"Vínculo não aplicado: {exc}") from exc
+            print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
         elif args.subcmd == "wheel-cycle-backfill":
             try:
                 report = backfill_wheel_cycles(

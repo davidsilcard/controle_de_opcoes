@@ -35,7 +35,7 @@ def compare_movements(
     expected: Mapping[str, tuple[str, float]],
     sums: Mapping[str, float],
     movements: Sequence[Mapping[str, Any]] | None,
-) -> dict[str, str]:
+) -> dict[str, dict[str, Any]]:
     labels = {"BUY": "Compra da opção", "SELL": "Venda da opção comprada", "REALIZED": "Resultado da venda"}
     by_type: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     simulated = bool(position.get("is_simulated"))
@@ -43,19 +43,24 @@ def compare_movements(
         if bool(movement["is_simulated"]) == simulated:
             by_type[movement["type"]].append(movement)
 
-    issues = {}
+    checks = {}
     for kind, (date, amount) in expected.items():
         rows = by_type[kind]
         if movements is None:
             actual = sums.get(kind)
-            if actual is not None and round(float(actual), 2) == amount:
-                continue
+            matches = actual is not None and round(float(actual), 2) == amount
             recorded = "nenhum lançamento" if actual is None else f"R$ {actual:.2f}"
         else:
-            if len(rows) == 1 and rows[0]["date"] == date and round(float(rows[0]["amount"]), 2) == amount:
-                continue
+            matches = len(rows) == 1 and rows[0]["date"] == date and round(float(rows[0]["amount"]), 2) == amount
             recorded = ", ".join(
                 f"#{row['id']} R$ {row['amount']:.2f} em {row['date']}" for row in rows
             ) or "nenhum lançamento"
-        issues[kind] = f"{labels[kind]} ({kind}) — esperado R$ {amount:.2f} em {date}. Registrado: {recorded}."
-    return issues
+        checks[kind] = {
+            "rule": f"OPCAO_COMPRADA_{kind}_DIVERGENTE",
+            "expected": {"date": date, "amount": amount},
+            "recorded": rows if movements is not None else sums.get(kind),
+            "status": ("confirmed" if movements is not None else "sum_only") if matches else "divergent",
+            "source": position["option_sale_note_ref"],
+            "message": f"{labels[kind]} ({kind}) — esperado R$ {amount:.2f} em {date}. Registrado: {recorded}.",
+        }
+    return checks

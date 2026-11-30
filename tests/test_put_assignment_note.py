@@ -5,6 +5,7 @@ from opcoes.db import db_transaction
 from opcoes.holdings import upsert_holding
 from opcoes.portfolio import add_position, get_position
 from opcoes.put_assignment_note import PutExerciseLeg, register_put_assignment_note
+from opcoes.shared_note_links import change_shared_note_link, list_shared_note_links
 
 
 def test_put_note_rejects_incorrect_document_total() -> None:
@@ -61,6 +62,11 @@ def test_put_note_rolls_back_and_replays_without_duplicate_expense(monkeypatch) 
     assert applied["recibo"] == replayed["recibo"]
     assert get_position(bbdc)["contract_strike"] == 18.22
     assert get_position(bbdc)["contract_exercise_strike"] == 18.20
+    [link] = list_shared_note_links(is_simulated=False)
+    assert link["position_ids"] == [bbas, bbdc]
+    assert link["ledger_id"] == applied["despesa_id"]
+    assert link["ledger_amount"] == -152.40
+    assert len(link["stock_event_ids"]) == 2
     with db_transaction() as conn:
         assert conn.execute("SELECT count(*) AS n FROM ledger WHERE type='PREMIUM'").fetchone()["n"] == 2
         assert conn.execute("SELECT count(*) AS n FROM ledger WHERE type='SHARED_NOTE_FEE'").fetchone()["n"] == 1
@@ -68,3 +74,22 @@ def test_put_note_rolls_back_and_replays_without_duplicate_expense(monkeypatch) 
         assert round(settlement["total"], 2) == -108512.40
         holdings = conn.execute("SELECT quantity, needs_review FROM equity_holdings ORDER BY ticker").fetchall()
         assert [(row["quantity"], row["needs_review"]) for row in holdings] == [(3300, 1), (5100, 1)]
+
+    arguments = dict(ledger_id=link["ledger_id"], broker="BTG", note_number="123",
+                     trade_date="2026-11-19", position_ids=[bbas, bbdc], amount="152.40",
+                     source="Nota BTG 123")
+    with db_transaction() as conn:
+        matched = change_shared_note_link(conn, **arguments)
+        assert not matched["changed"] and not matched["applied"]
+        missing = change_shared_note_link(conn, **(arguments | {"ledger_id": link["ledger_id"] + 1000}))
+        assert missing["status"] == "lançamento ausente"
+    with pytest.raises(RuntimeError, match="rollback"):
+        with db_transaction() as conn:
+            assert change_shared_note_link(conn, **arguments, apply=True, revert=True)["applied"]
+            raise RuntimeError("rollback")
+    assert len(list_shared_note_links(is_simulated=False)) == 1
+    with db_transaction() as conn:
+        assert change_shared_note_link(conn, **arguments, apply=True, revert=True)["applied"]
+        assert conn.execute("SELECT count(*) AS n FROM ledger WHERE type='SHARED_NOTE_FEE'").fetchone()["n"] == 1
+        assert change_shared_note_link(conn, **arguments, apply=True)["applied"]
+        assert not change_shared_note_link(conn, **arguments, apply=True)["applied"]

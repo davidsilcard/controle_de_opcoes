@@ -465,9 +465,11 @@ def build_audit_reconciliation(
                 add_issue(pid, ticker, code, message)
         if documented:
             movements = None if option_sale_movements is None else option_sale_movements.get(pid, ())
-            movement_issues = option_sale_reconciliation.compare_movements(pos, documented, sums, movements)
-            for kind, message in movement_issues.items():
-                add_issue(pid, ticker, f"OPCAO_COMPRADA_{kind}_DIVERGENTE", message)
+            checks = option_sale_reconciliation.compare_movements(pos, documented, sums, movements)
+            row["documented_sale_checks"] = list(checks.values())
+            for check in checks.values():
+                if check["status"] == "divergent":
+                    add_issue(pid, ticker, check["rule"], check["message"])
 
         rows.append(row)
         if shared_fee_unallocated:
